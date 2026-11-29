@@ -426,3 +426,116 @@ html.high-contrast.large-text .portal-card:focus-visible {
         padding: 22px 18px;
     }
 }
+
+
+.portal-a11y-toolbar button {
+    min-height: 48px;
+    max-width: 100%;
+    font-family: inherit;
+    line-height: 1.4;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.portal-a11y-toolbar .contrast-toggle-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 0.85rem;
+}
+
+.portal-a11y-toolbar .contrast-toggle-btn:hover {
+    border-color: var(--brand);
+    background: var(--bg-surface-subtle);
+}
+
+
+.portal-container,
+.portal-header-top,
+.portal-a11y-toolbar,
+.portal-card {
+    min-width: 0;
+}
+
+.portal-a11y-toolbar {
+    max-width: 100%;
+}
+
+.portal-title,
+.card-title,
+.card-desc,
+.card-action,
+.database-status {
+    overflow-wrap: anywhere;
+}
+
+.database-status {
+    max-width: 100%;
+}
+
+.status-dot {
+    flex-shrink: 0;
+}
+
+
+.portal-card:focus-visible {
+    border-color: var(--brand);
+    background: var(--bg-surface-subtle);
+}
+
+.portal-card:focus-visible .card-action {
+    text-decoration: underline;
+}
+
+.portal-a11y-toolbar button:focus-visible {
+    border-color: var(--brand);
+}
+
+
+html.large-text .portal-a11y-toolbar .contrast-toggle-btn {
+    font-size: 1.05rem;
+    padding: 10px 16px;
+    min-height: 52px;
+}
+
+
+@media (max-width: 560px) {
+    .portal-header-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .portal-a11y-toolbar {
+        width: 100%;
+        gap: 12px;
+    }
+
+    .portal-a11y-toolbar button {
+        flex: 1 1 180px;
+    }
+
+    .portal-container,
+    html.large-text .portal-container {
+        padding: 24px 18px;
+    }
+
+    .portal-grid,
+    html.large-text .portal-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .portal-card,
+    html.large-text .portal-card {
+        min-height: 0;
+        padding: 20px 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal-a11y-toolbar button {
+        transition: none;
+    }
+}
