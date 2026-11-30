@@ -2,6 +2,7 @@ const { describe, it, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const express = require('express');
+const session = require('express-session');
 const { Client } = require('pg');
 
 // Use a disposable PostgreSQL database. Each run creates and drops its own schema.
@@ -44,6 +45,9 @@ describe('menu deletion with order history', { skip: !process.env.MENU_TEST_DATA
         app.set('view engine', 'ejs');
         app.set('views', path.join(__dirname, '..', 'views'));
         app.use(express.json());
+        app.use(session({
+            secret: 'menu-deletion-test-session-secret', resave: false, saveUninitialized: false
+        }));
         app.use((req, res, next) => {
             req.user = { email: 'menu-test@example.test' };
             req.isAuthenticated = () => req.get('x-test-anonymous') !== 'true';
