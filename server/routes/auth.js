@@ -1,6 +1,12 @@
 const express = require('express');
 const passport = require('passport');
-const { googleAuthConfigured, staffAccess, staffLandingPage } = require('../auth');
+const {
+    googleAuthConfigured,
+    staffAccess,
+    staffLandingPage,
+    markStaffSession,
+    clearStaffSessionMarker
+} = require('../auth');
 
 const loginErrors = {
     unauthorized: 'This Google account is not authorized for staff access.',
@@ -8,19 +14,21 @@ const loginErrors = {
     config: 'Cashier login is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.',
     no_email: 'Google did not provide an email address for this account.',
     manager_required: 'This Google account does not have manager access. Choose an approved manager account.',
+    session_expired: 'Your session ended. Please sign in again to continue.'
 };
 
 function createAuthRouter() {
     const router = express.Router();
 
     router.get('/login', (req, res) => {
+        res.set('Cache-Control', 'no-store');
         const requestedPage = req.query.next;
         if (staffAccess.has(requestedPage)) {
             req.session.staffDestination = requestedPage;
         }
 
         if (req.isAuthenticated?.()) {
-            const destination = staffLandingPage(req.user, requestedPage);
+            const destination = staffLandingPage(req.user, req.session.staffDestination);
             if (destination) return res.redirect(destination);
         }
 
@@ -79,11 +87,16 @@ function createAuthRouter() {
             }
 
             req.logIn(user, (loginErr) => {
-                if (loginErr) {
-                    return next(loginErr);
-                }
+                if (loginErr) return next(loginErr);
 
-                return res.redirect(destination);
+                delete req.session.staffDestination;
+
+                req.session.save((saveErr) => {
+                    if (saveErr) return next(saveErr);
+
+                    markStaffSession(res);
+                    return res.redirect(destination);
+                });
             });
         })(req, res, next);
     });
@@ -97,6 +110,8 @@ function createAuthRouter() {
             if (err) return next(err);
 
             res.clearCookie('qb.sid');
+            clearStaffSessionMarker(res);
+
             return res.redirect(loginUrl);
         };
 
