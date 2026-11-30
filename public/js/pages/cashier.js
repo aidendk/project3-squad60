@@ -41,6 +41,29 @@
 
     languageSelect.addEventListener('change', () => applyLanguage(languageSelect.value));
 
+    const largeTextBtn = document.getElementById('large-text-btn');
+    const textStateText = largeTextBtn.querySelector('.text-state-text');
+
+    function setLargeText(enabled) {
+        document.documentElement.classList.toggle('large-text', enabled);
+        largeTextBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        textStateText.textContent = enabled ? 'On' : 'Off';
+        try {
+            localStorage.setItem('qb_large_text', enabled ? 'large' : 'normal');
+            sessionStorage.setItem('cashier-large-text', enabled ? 'on' : 'off');
+        } catch (error) {}
+    }
+
+    largeTextBtn.addEventListener('click', () => {
+        setLargeText(largeTextBtn.getAttribute('aria-pressed') !== 'true');
+    });
+
+    try {
+        if (sessionStorage.getItem('cashier-large-text') === 'on' || localStorage.getItem('qb_large_text') === 'large') {
+            setLargeText(true);
+        }
+    } catch (error) {}
+
     // Update Live Clock
     function updateClock() {
         const now = new Date();
