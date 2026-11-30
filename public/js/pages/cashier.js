@@ -1,4 +1,46 @@
 (() => {
+    const languageSelect = document.getElementById('cashier-language');
+    let savedLanguage = 'en';
+    try {
+        savedLanguage = localStorage.getItem('qb_cashier_language') || 'en';
+    } catch (error) {}
+    if (!['en', 'es', 'hi'].includes(savedLanguage)) savedLanguage = 'en';
+    languageSelect.value = savedLanguage;
+    document.cookie = `googtrans=/en/${savedLanguage}; path=/`;
+
+    function applyLanguage(targetLang) {
+        document.documentElement.lang = targetLang;
+        try {
+            localStorage.setItem('qb_cashier_language', targetLang);
+        } catch (error) {}
+
+        document.cookie = `googtrans=/en/${targetLang}; path=/`;
+        window.location.reload();
+    }
+
+    window.googleTranslateElementInit = () => {
+        if (!window.google?.translate?.TranslateElement) return;
+        new window.google.translate.TranslateElement({
+            pageLanguage: 'en',
+            includedLanguages: 'en,es,hi',
+            layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false
+        }, 'google_translate_element');
+
+        const waitForGoogleSelect = (attempt = 0) => {
+            const googleSelect = document.querySelector('.goog-te-combo');
+            if (googleSelect) {
+                googleSelect.value = savedLanguage;
+                googleSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            } else if (attempt < 40) {
+                setTimeout(() => waitForGoogleSelect(attempt + 1), 100);
+            }
+        };
+        waitForGoogleSelect();
+    };
+
+    languageSelect.addEventListener('change', () => applyLanguage(languageSelect.value));
+
     // Update Live Clock
     function updateClock() {
         const now = new Date();
