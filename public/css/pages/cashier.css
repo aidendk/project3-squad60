@@ -77,6 +77,48 @@ header {
     color: #e4d5c4;
 }
 
+.language-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.language-selector label {
+    font-size: 0.78rem;
+    color: #cfbfaf;
+}
+
+.language-selector select {
+    min-height: 2.5rem;
+    padding: 6px 30px 6px 10px;
+    border: 1px solid #d8c8b8;
+    border-radius: 999px;
+    background: var(--brand);
+    color: #fffdf9;
+    font: inherit;
+    cursor: pointer;
+}
+
+#google_translate_element {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.goog-te-banner-frame,
+.goog-te-balloon-frame,
+.goog-te-menu-frame,
+body > .skiptranslate {
+    display: none !important;
+}
+
+body {
+    top: 0 !important;
+}
+
 .cashier-user {
     color: #bbf7d0;
     font-weight: 700;
