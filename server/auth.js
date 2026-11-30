@@ -103,26 +103,87 @@ function configureAuth(app) {
     app.use(passport.session());
 }
 
+const staffSessionMarker = 'qb.staffSeen';
+
+const staffMarkerOptions = {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProduction,
+    path: '/'
+};
+
+function markStaffSession(res) {
+    res.cookie(staffSessionMarker, '1', {
+        ...staffMarkerOptions,
+        maxAge: 30 * 24 * 60 * 60 * 1000
+    });
+}
+
+function clearStaffSessionMarker(res) {
+    res.clearCookie(staffSessionMarker, staffMarkerOptions);
+}
+
+function hadStaffSession(req) {
+    return String(req.headers.cookie || '')
+        .split(';')
+        .some(cookie => cookie.trim() === `${staffSessionMarker}=1`);
+}
+
 function requireStaffPage(page) {
     return (req, res, next) => {
         res.set('Cache-Control', 'no-store');
-        const signedIn = req.isAuthenticated?.();
-        if (signedIn && canAccessStaffPage(req.user, page)) return next();
 
-        const wantsJson = req.originalUrl.startsWith('/api/') ||
+        const signedIn = req.isAuthenticated?.() === true;
+
+        if (signedIn && canAccessStaffPage(req.user, page)) {
+            return next();
+        }
+
+        const wantsJson =
+            req.originalUrl.startsWith('/api/') ||
             String(req.headers.accept || '').includes('application/json');
 
-        if (wantsJson) {
-            return signedIn
-                ? res.status(403).json({ error: 'Access denied' })
-                : res.status(401).json({ error: 'Authentication required' });
-        }
-
         if (signedIn) {
-            return res.status(403).send('This account does not have access to this staff page.');
+            if (wantsJson) {
+                return res.status(403).json({
+                    error: 'Access denied',
+                    code: 'ACCESS_DENIED'
+                });
+            }
+
+            return res.status(403).send(
+                'This account does not have access to this staff page.'
+            );
         }
 
-        return res.redirect('/login?next=' + page);
+        const expired = hadStaffSession(req);
+        const params = new URLSearchParams({ next: page });
+
+        if (expired) {
+            params.set('error', 'session_expired');
+        }
+
+        const loginUrl = `/login?${params.toString()}`;
+
+        req.session.staffDestination = page;
+
+        req.session.save((err) => {
+            if (err) return next(err);
+
+            if (wantsJson) {
+                return res.status(401).json({
+                    error: expired
+                        ? 'Your session ended. Please sign in again.'
+                        : 'Please sign in to continue.',
+                    code: expired
+                        ? 'SESSION_EXPIRED'
+                        : 'AUTH_REQUIRED',
+                    loginUrl
+                });
+            }
+
+            return res.redirect(loginUrl);
+        });
     };
 }
 
@@ -134,6 +195,7 @@ module.exports = {
     googleAuthConfigured,
     isAllowedCashier,
     staffAccess,
-    staffLandingPage
-    
+    staffLandingPage,
+    markStaffSession,
+    clearStaffSessionMarker
 };
