@@ -72,6 +72,44 @@
     border-color: #ffffff;
 }
 
+/* Shared Home Navigation Button */
+.home-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fffdf9;
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.home-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: #ffffff;
+    color: #fffdf9;
+}
+
+.home-nav-btn--light {
+    background: var(--bg-surface-subtle, #fbf7f0);
+    color: var(--brand, #382013);
+    border: 1px solid var(--border, #dfd7cb);
+}
+
+.home-nav-btn--light:hover {
+    background: var(--bg-canvas, #f6f3ed);
+    border-color: var(--brand, #382013);
+    color: var(--brand, #382013);
+}
+
 /* WCAG 2.1 AAA High-Contrast Palette */
 html.high-contrast {
     --bg-canvas: #000000 !important;
@@ -114,6 +152,19 @@ html.high-contrast .contrast-toggle-btn {
     color: #000000 !important;
     border: 2px solid #ffffff !important;
     font-weight: 800 !important;
+}
+
+html.high-contrast .home-nav-btn {
+    background: #000000 !important;
+    color: #ffd700 !important;
+    border: 2px solid #ffffff !important;
+    font-weight: 800 !important;
+}
+
+html.high-contrast .home-nav-btn:hover,
+html.high-contrast .home-nav-btn:focus-visible {
+    background: #141414 !important;
+    border-color: #ffd700 !important;
 }
 
 html.high-contrast .portal-container,

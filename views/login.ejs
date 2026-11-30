@@ -6,10 +6,12 @@
 <body>
     <main class="portal-container">
         <header class="portal-header">
-            <p class="brand-eyebrow">Quality Boba &bull; Squad 60</p>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px;">
+                <p class="brand-eyebrow" style="margin-bottom: 0;">Quality Boba &bull; Squad 60</p>
+                <a href="/" class="home-nav-btn home-nav-btn--light" aria-label="Return to Home"><span aria-hidden="true">🏠</span> Home</a>
+            </div>
             <h1><%= signInHeading %></h1>
             <p class="login-copy">Use a Google account authorized for this staff page.</p>
-            </p>
         </header>
 
         <% if (error) { %>

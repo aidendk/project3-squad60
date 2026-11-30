@@ -5,18 +5,21 @@
 </head>
 
 <body>
-    <header style="display: flex; justify-content: space-between; align-items: center;">
+    <header style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
         <span>Quality Boba &bull; Squad 60</span>
-        <button type="button" id="contrast-toggle-btn" class="contrast-toggle-btn" aria-pressed="false" aria-label="Toggle High Contrast Mode">
-            <span aria-hidden="true">👁️</span> Contrast: <strong class="contrast-state-text">Off</strong>
-        </button>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <a href="/" class="home-nav-btn" aria-label="Return to Home"><span aria-hidden="true">🏠</span> Home</a>
+            <button type="button" id="contrast-toggle-btn" class="contrast-toggle-btn" aria-pressed="false" aria-label="Toggle High Contrast Mode">
+                <span aria-hidden="true">👁️</span> Contrast: <strong class="contrast-state-text">Off</strong>
+            </button>
+        </div>
     </header>
 
     <main>
         <p class="error-code">Error <%= statusCode %></p>
         <h1><%= title %></h1>
         <p><%= message %></p>
-        <a href="/">Return to Portal</a>
+        <a href="/">Return to Home</a>
     </main>
 </body>
 </html>
