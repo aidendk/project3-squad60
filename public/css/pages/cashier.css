@@ -77,6 +77,32 @@ header {
     color: #e4d5c4;
 }
 
+.large-text-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fffdf9;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.large-text-toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: #ffffff;
+}
+
+.large-text-toggle-btn[aria-pressed="true"] {
+    background: #fffdf9;
+    color: var(--brand);
+    border-color: #fffdf9;
+}
+
 .language-selector {
     display: flex;
     align-items: center;
@@ -124,6 +150,29 @@ body > .skiptranslate {
 
 body {
     top: 0 !important;
+}
+
+html.large-text {
+    font-size: 112.5%;
+}
+
+html.large-text .large-text-toggle-btn,
+html.large-text .contrast-toggle-btn {
+    font-size: 1.05rem;
+    padding: 10px 16px;
+    min-height: 52px;
+}
+
+html.high-contrast .large-text-toggle-btn {
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    font-weight: 800;
+}
+
+html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
+    background: #ffd700;
+    color: #000;
 }
 
 .cashier-user {
