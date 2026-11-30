@@ -90,14 +90,21 @@ header {
 }
 
 .language-selector select {
-    min-height: 2.5rem;
-    padding: 6px 30px 6px 10px;
-    border: 1px solid #d8c8b8;
-    border-radius: 999px;
-    background: var(--brand);
+    padding: 4px 30px 4px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    background: #674630;
     color: #fffdf9;
     font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
     cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.language-selector select:hover {
+    background: #76513b;
+    border-color: #ffffff;
 }
 
 #google_translate_element {
