@@ -89,7 +89,7 @@
         if (button.matches('.delete-menu-item')) {
             const row = button.closest('tr');
             const name = row.querySelector('[data-item-name]').textContent;
-            if (!window.confirm(`Delete "${name}" and its recipe? Menu items used in order history cannot be deleted.`)) return;
+            if (!window.confirm(`Delete "${name}" from the menu? Existing orders and order history will be preserved.`)) return;
             close();
             document.getElementById('menu-delete-error').textContent = '';
             saving = true;

@@ -17,7 +17,7 @@ async function createMenuItem(pool, item) {
         });
         if (inventory.rows.length !== ingredientIds.length) throw inputError(400, 'One or more recipe ingredients no longer exist. Reload the page and choose current ingredients.');
         const duplicate = await client.query({
-            text: 'SELECT menu_item_id FROM menu_item WHERE LOWER(BTRIM(name)) = LOWER($1)',
+            text: 'SELECT menu_item_id FROM menu_item WHERE LOWER(BTRIM(name)) = LOWER($1) AND deleted_at IS NULL',
             values: [item.name], query_timeout: 5000
         });
         if (duplicate.rows.length) throw inputError(409, 'A menu item with that name already exists. Choose a different name.');
@@ -55,12 +55,12 @@ async function updateMenuItemDetails(pool, id, item) {
         // Serialize duplicate-name checks with menu creation and other edits.
         await client.query('LOCK TABLE menu_item, recipe IN SHARE ROW EXCLUSIVE MODE');
         const existing = await client.query({
-            text: 'SELECT menu_item_id FROM menu_item WHERE menu_item_id = $1 FOR UPDATE',
+            text: 'SELECT menu_item_id FROM menu_item WHERE menu_item_id = $1 AND deleted_at IS NULL FOR UPDATE',
             values: [id], query_timeout: 5000
         });
         if (!existing.rowCount) throw inputError(404, 'Menu item not found. Reload the menu to see current items.');
         const duplicate = await client.query({
-            text: 'SELECT menu_item_id FROM menu_item WHERE LOWER(BTRIM(name)) = LOWER($1) AND menu_item_id <> $2',
+            text: 'SELECT menu_item_id FROM menu_item WHERE LOWER(BTRIM(name)) = LOWER($1) AND menu_item_id <> $2 AND deleted_at IS NULL',
             values: [item.name, id], query_timeout: 5000
         });
         if (duplicate.rowCount) throw inputError(409, 'A menu item with that name already exists. Choose a different name.');
@@ -95,24 +95,14 @@ async function updateMenuItemDetails(pool, id, item) {
 }
 
 async function deleteMenuItem(pool, id) {
-    const client = await pool.connect();
-    try {
-        await client.query('BEGIN');
-        await client.query("SET LOCAL lock_timeout = '5s'");
-        await client.query('LOCK TABLE menu_item, recipe, order_item IN SHARE ROW EXCLUSIVE MODE');
-        const existing = await client.query({ text: 'SELECT menu_item_id FROM menu_item WHERE menu_item_id = $1 FOR UPDATE', values: [id], query_timeout: 5000 });
-        if (!existing.rowCount) throw inputError(404, 'Menu item not found. Reload the menu.');
-        const orders = await client.query({ text: 'SELECT 1 FROM order_item WHERE menu_item_id = $1 LIMIT 1', values: [id], query_timeout: 5000 });
-        if (orders.rowCount) throw inputError(409, 'This menu item is used in order history and cannot be deleted.');
-        await client.query({ text: 'DELETE FROM recipe WHERE menu_item_id = $1', values: [id], query_timeout: 5000 });
-        await client.query({ text: 'DELETE FROM menu_item WHERE menu_item_id = $1', values: [id], query_timeout: 5000 });
-        await client.query('COMMIT');
-        return { menu_item_id: id };
-    } catch (error) {
-        try { await client.query('ROLLBACK'); } catch (rollbackError) { console.error('Error rolling back menu deletion', rollbackError); }
-        if (error.code === '23503') throw inputError(409, 'This menu item is referenced by another record and cannot be deleted.');
-        throw error;
-    } finally { client.release(); }
+    // Keep the item and recipe for historical reports and orders still in the kitchen.
+    const result = await pool.query({
+        text: `UPDATE menu_item SET deleted_at = CURRENT_TIMESTAMP
+            WHERE menu_item_id = $1 AND deleted_at IS NULL RETURNING menu_item_id`,
+        values: [id], query_timeout: 5000
+    });
+    if (!result.rowCount) throw inputError(404, 'Menu item not found. Reload the menu.');
+    return result.rows[0];
 }
 
 // Both ordering paths consume saved recipes in their existing transaction.

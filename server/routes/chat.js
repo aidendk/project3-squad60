@@ -88,6 +88,7 @@ function createChatRouter({ pool, menuSchemaReady = Promise.resolve(), client, a
                     FROM menu_item m
                     LEFT JOIN recipe r ON r.menu_item_id = m.menu_item_id
                     LEFT JOIN inventory_item i ON i.inventory_item_id = r.inventory_item_id
+                    WHERE m.deleted_at IS NULL
                     GROUP BY m.menu_item_id, m.name, m.price, m.category ORDER BY m.menu_item_id`,
                 query_timeout: 5000
             });

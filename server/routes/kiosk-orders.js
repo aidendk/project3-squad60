@@ -12,6 +12,7 @@ const toppingSql = `SELECT m.menu_item_id, m.name AS topping_name, m.price, m.ca
     FROM menu_item m
     JOIN recipe r ON r.menu_item_id = m.menu_item_id
     JOIN inventory_item i ON i.inventory_item_id = r.inventory_item_id
+    WHERE m.deleted_at IS NULL
     ORDER BY m.name, i.name`;
 
 function parseToppingIds(value) {
@@ -101,7 +102,7 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
             await Promise.all([menuSchemaReady, promotionsSchemaReady, orderSchemaReady]);
             const [menuResult, toppingResult] = await Promise.all([
                 pool.query({
-                    text: 'SELECT menu_item_id, name, price, category FROM menu_item WHERE menu_item_id = ANY($1::int[])',
+                    text: 'SELECT menu_item_id, name, price, category FROM menu_item WHERE menu_item_id = ANY($1::int[]) AND deleted_at IS NULL',
                     values: [[...drinkQty.keys()]],
                     query_timeout: 5000
                 }),
