@@ -52,6 +52,8 @@ function initializeDatabase(pool) {
                 ON orders (status, order_timestamp);
             CREATE INDEX IF NOT EXISTS order_item_order_id_idx
                 ON order_item (order_id);
+            ALTER TABLE order_item
+                ADD COLUMN IF NOT EXISTS customizations JSONB;
             UPDATE orders
             SET status = 'completed'
             WHERE status = 'pending'

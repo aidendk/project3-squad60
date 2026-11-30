@@ -21,6 +21,7 @@ function createKitchenRouter({ pool, orderSchemaReady }) {
                                     'menu_item_id', oi.menu_item_id,
                                     'name', m.name,
                                     'quantity', oi.quantity,
+                                    'customizations', oi.customizations,
                                     'recipe', COALESCE((
                                         SELECT json_agg(
                                             json_build_object(

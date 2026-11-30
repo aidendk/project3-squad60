@@ -10,8 +10,8 @@ const FALLBACK_WEATHER = {
     condition: 'Sunny',
     icon: '',
     emoji: '🧋',
-    bannerText: 'Great day for freshly brewed boba!',
-    recommendationText: 'Classic Milk Tea',
+    bannerText: 'Good day for boba.',
+    recommendationText: 'Try Classic Milk Tea',
     recommendationCategory: 'Milk Tea',
     badge: 'Boba Favorite',
     highlightNames: ['classic milk tea']
@@ -38,8 +38,8 @@ function recommendWeather(tempF, conditionText) {
     if (rainy) {
         return {
             emoji: '🌧️',
-            bannerText: 'Rainy Afternoon — Cozy Up at Quality Boba!',
-            recommendationText: 'Hot Brown Sugar Ginger Tea or Warm Thai Milk Tea',
+            bannerText: 'Rainy out. Stay in with something rich.',
+            recommendationText: 'Try Thai or Brown Sugar Milk Tea',
             recommendationCategory: 'Milk Tea',
             badge: 'Cozy Pick',
             highlightNames: ['thai milk tea', 'brown sugar milk tea']
@@ -48,8 +48,8 @@ function recommendWeather(tempF, conditionText) {
     if (tempF < 65) {
         return {
             emoji: '❄️',
-            bannerText: `Chilly Day (${tempF}°F) — Warm Up with Fresh Hot Boba!`,
-            recommendationText: 'Steaming Hot Taro Milk Tea & Roasted Oolong with Herbal Jelly',
+            bannerText: 'Chilly out. Order it hot.',
+            recommendationText: 'Try Taro or Oolong Milk Tea',
             recommendationCategory: 'Milk Tea',
             badge: 'Warm Cup',
             highlightNames: ['taro milk tea', 'oolong milk tea']
@@ -58,8 +58,8 @@ function recommendWeather(tempF, conditionText) {
     if (tempF >= 82) {
         return {
             emoji: '☀️',
-            bannerText: `High Temp Alert (${tempF}°F in College Station) — Beat the Heat!`,
-            recommendationText: 'Refreshing Iced Mango Passionfruit Green Tea & Fruit Slushes',
+            bannerText: 'Hot out. Cool off with something fruity.',
+            recommendationText: 'Try any Fruit Tea',
             recommendationCategory: 'Fruit Tea',
             badge: 'Ice Cold Favorite',
             highlightNames: null
@@ -67,8 +67,8 @@ function recommendWeather(tempF, conditionText) {
     }
     return {
         emoji: '⛅',
-        bannerText: `Beautiful Weather in Aggieland (${tempF}°F) — Perfect for Boba!`,
-        recommendationText: 'Signature Brown Sugar Boba Milk Tea with Chewy Tapioca',
+        bannerText: 'Good day for boba.',
+        recommendationText: 'Try Brown Sugar or Classic Milk Tea',
         recommendationCategory: 'Milk Tea',
         badge: 'Boba Favorite',
         highlightNames: ['brown sugar milk tea', 'classic milk tea']

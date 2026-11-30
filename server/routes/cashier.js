@@ -1,6 +1,9 @@
 const express = require('express');
 const { deductRecipeInventory } = require('../services/menu');
+const { deductToppingInventory } = require('../services/kiosk-orders');
 const { requireCashier } = require('../auth');
+const { toppingSql, parseToppingIds } = require('./kiosk-orders');
+const { buildToppingCatalog, inventoryDemand } = require('../../public/js/shared/toppings');
 
 function createCashierRouter({ pool }) {
     const router = express.Router();
@@ -13,6 +16,28 @@ function createCashierRouter({ pool }) {
 
         if (total === undefined || isNaN(parseFloat(total))) {
             return res.status(400).json({ error: 'Order must contain a valid total.' });
+        }
+
+        let catalogById;
+        try {
+            const toppingResult = await pool.query({ text: toppingSql, query_timeout: 5000 });
+            catalogById = new Map(buildToppingCatalog(toppingResult.rows).map((topping) => [topping.menu_item_id, topping]));
+        } catch (err) {
+            console.error('Error loading cashier toppings', err);
+            return res.status(500).json({ error: 'Unable to load toppings' });
+        }
+
+        const ordered = [];
+        for (const item of items) {
+            const toppingIds = parseToppingIds(item && item.toppings);
+            if (!toppingIds) {
+                return res.status(400).json({ error: 'Each drink can include each topping once' });
+            }
+            const toppings = toppingIds.map((id) => catalogById.get(id));
+            if (toppings.some((topping) => !topping)) {
+                return res.status(400).json({ error: 'One or more toppings are not available' });
+            }
+            ordered.push({ ...item, toppings });
         }
 
         let client;
@@ -69,18 +94,19 @@ function createCashierRouter({ pool }) {
 
             // 3. Insert line items into order_item (singular, matching KDS and DB schema)
             const resolvedItems = [];
-            for (const item of items) {
+            for (const item of ordered) {
                 const menuItemId = findMenuItemId(item);
                 const qty = parseInt(item.quantity, 10) || 1;
+                const customizations = item.toppings.map((topping) => topping.name);
                 resolvedItems.push({ ...item, menu_item_id: menuItemId, quantity: qty });
 
                 await client.query({
-                    text: `INSERT INTO order_item (order_item_id, order_id, menu_item_id, quantity)
+                    text: `INSERT INTO order_item (order_item_id, order_id, menu_item_id, quantity, customizations)
                         VALUES (
                             (SELECT COALESCE(MAX(order_item_id), 0) + 1 FROM order_item),
-                            $1, $2, $3
+                            $1, $2, $3, $4::jsonb
                         )`,
-                    values: [newOrderId, menuItemId, qty],
+                    values: [newOrderId, menuItemId, qty, customizations.length ? JSON.stringify(customizations) : null],
                     query_timeout: 5000
                 });
             }
@@ -88,6 +114,7 @@ function createCashierRouter({ pool }) {
             // Prefer exact recipe quantities; retain the fallback for legacy items
             // without recipes. Never apply both methods to the same drink.
             const recipeItemIds = await deductRecipeInventory(client, resolvedItems);
+            await deductToppingInventory(client, inventoryDemand(resolvedItems));
             for (const item of resolvedItems) {
                 if (recipeItemIds.has(item.menu_item_id)) continue;
                 const qty = parseInt(item.quantity, 10) || 1;
@@ -188,9 +215,10 @@ function createCashierRouter({ pool }) {
                 console.error('Error during ROLLBACK:', rbErr);
             }
 
-            res.status(500).json({
-                error: 'Failed to process order transaction.',
-                details: txErr.message
+            const outOfStock = txErr.statusCode === 409;
+            res.status(outOfStock ? 409 : 500).json({
+                error: outOfStock ? txErr.message : 'Failed to process order transaction.',
+                details: outOfStock ? undefined : txErr.message
             });
         } finally {
             if (client) {

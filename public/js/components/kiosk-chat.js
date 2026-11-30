@@ -44,7 +44,7 @@
             status.textContent = '';
             messages.replaceChildren();
             setBusy(false);
-            addMessage('assistant', 'Hi! I can help you choose a drink, explain ingredients, or walk you through ordering. What sounds good?');
+            addMessage('assistant', 'Hi! What are you in the mood for?');
             const prompts = document.createElement('div');
             prompts.className = 'chat-prompts';
             ['Help me choose a drink', 'I have a food allergy', 'How do I place my order?'].forEach(text => {

@@ -19,19 +19,24 @@
     let ticketItems = [];
     let orderNumber = 101;
     let selectedPayment = 'Card';
-    const { TAX_RATE } = globalThis.shopMoney; // 8.25% Texas State Tax
+    let toppingCatalog = [];
+    let selectedToppingIds = new Set();
+    let pendingDrink = null;
+    const { TAX_RATE, formatMoney } = globalThis.shopMoney; // 8.25% Texas State Tax
 
     // Modifier controls
     function setSugar(level, btn) {
         document.querySelectorAll('.mod-btn.sugar').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         activeModifiers.sugar = level;
+        renderToppingSummary();
     }
 
     function setIce(level, btn) {
         document.querySelectorAll('.mod-btn.ice').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         activeModifiers.ice = level;
+        renderToppingSummary();
     }
 
     function setSize(size, extra, btn) {
@@ -39,6 +44,7 @@
         btn.classList.add('active');
         activeModifiers.size = size;
         activeModifiers.extraPrice = extra;
+        renderToppingSummary();
     }
 
     function resetModifiers() {
@@ -51,6 +57,7 @@
         document.querySelectorAll('.mod-btn.sugar')[2].classList.add('active'); // 100%
         document.querySelectorAll('.mod-btn.ice')[2].classList.add('active');   // Regular Ice
         document.querySelectorAll('.mod-btn.size')[0].classList.add('active');  // Regular
+        renderToppingSummary();
     }
 
     // Category Filtering
@@ -68,30 +75,41 @@
         });
     }
 
-    // Add item to ticket when tapped
-    function handleItemTap(code, name, basePrice, menuItemId = null) {
-        const unitPrice = parseFloat((basePrice + activeModifiers.extraPrice).toFixed(2));
+    function sameToppings(left, right) {
+        const ids = (list) => list.map((topping) => topping.menu_item_id).sort((a, b) => a - b).join(',');
+        return ids(left) === ids(right);
+    }
 
-        // Check if exact same item with exact same customizations already exists
+    function lineUnitPrice(item) {
+        const toppingCents = kioskToppings.toppingChargeCents([{ quantity: 1, toppings: item.toppings }]);
+        return (Math.round(Number(item.basePrice) * 100) + Math.round(Number(item.extraPrice) * 100) + toppingCents) / 100;
+    }
+
+    // Add a drink, with the toppings chosen in the drink dialog.
+    function addDrink(drink, toppings) {
         const existingIndex = ticketItems.findIndex(item =>
-            (item.code === code || (menuItemId && item.menu_item_id === menuItemId)) &&
+            (item.code === drink.code || (drink.menu_item_id && item.menu_item_id === drink.menu_item_id)) &&
             item.sugar === activeModifiers.sugar &&
             item.ice === activeModifiers.ice &&
-            item.size === activeModifiers.size
+            item.size === activeModifiers.size &&
+            sameToppings(item.toppings, toppings)
         );
 
         if (existingIndex > -1) {
             ticketItems[existingIndex].quantity += 1;
+            ticketItems[existingIndex].toppings = toppings;
         } else {
             ticketItems.push({
                 id: Date.now() + Math.random(),
-                code: code,
-                name: name,
-                menu_item_id: menuItemId,
+                code: drink.code,
+                name: drink.name,
+                menu_item_id: drink.menu_item_id,
                 size: activeModifiers.size,
                 sugar: activeModifiers.sugar,
                 ice: activeModifiers.ice,
-                unitPrice: unitPrice,
+                basePrice: drink.price,
+                extraPrice: activeModifiers.extraPrice,
+                toppings,
                 quantity: 1
             });
         }
@@ -141,7 +159,7 @@
             container.innerHTML = `
                 <div class="ticket-empty" id="ticketEmptyState">
                     <strong class="empty-ticket-title">Ticket is Empty</strong>
-                    <p class="empty-ticket-copy">Select modifiers above, then tap any drink to add it to the ticket.</p>
+                    <p class="empty-ticket-copy">Select sugar, ice, and size, then tap a drink. Toppings show up here.</p>
                 </div>
             `;
             btnVoid.disabled = true;
@@ -157,8 +175,15 @@
         let subtotal = 0;
 
         ticketItems.forEach((item, index) => {
-            const itemTotal = item.unitPrice * item.quantity;
+            const unitPrice = lineUnitPrice(item);
+            const itemTotal = unitPrice * item.quantity;
             subtotal += itemTotal;
+            const nextLines = ticketItems.map((line, lineIndex) => ({
+                quantity: lineIndex === index ? line.quantity + 1 : line.quantity,
+                toppings: line.toppings
+            }));
+            const outOfToppings = item.toppings.length > 0 && Boolean(kioskToppings.inventoryShortfall(nextLines));
+            const toppingText = item.toppings.map((topping) => topping.name).join(', ');
 
             html += `
                 <div class="ticket-row">
@@ -169,12 +194,13 @@
                             <span class="tag-mod">${item.ice}</span>
                             <span class="tag-mod">${item.size}</span>
                         </div>
+                        ${toppingText ? `<div class="row-toppings">${escapeMenuText(toppingText)}</div>` : ''}
                     </div>
                     <div class="row-controls">
                         <div class="stepper">
                             <button class="stepper-btn" data-action="decrease" data-item-index="${index}">-</button>
                             <span class="stepper-qty">${item.quantity}</span>
-                            <button class="stepper-btn" data-action="increase" data-item-index="${index}">+</button>
+                            <button class="stepper-btn" data-action="increase" data-item-index="${index}" ${outOfToppings ? 'disabled' : ''} title="${outOfToppings ? 'Not enough toppings in stock' : 'Increase'}">+</button>
                         </div>
                         <div class="row-price">$${itemTotal.toFixed(2)}</div>
                         <button class="btn-remove-item" data-action="remove" data-item-index="${index}" title="Remove Item">&times;</button>
@@ -210,7 +236,7 @@
         btnSubmit.disabled = true;
         submitLabel.textContent = 'Processing Order...';
 
-        const subtotal = ticketItems.reduce((acc, item) => acc + (item.unitPrice * item.quantity), 0);
+        const subtotal = ticketItems.reduce((acc, item) => acc + (lineUnitPrice(item) * item.quantity), 0);
         const tax = subtotal * TAX_RATE;
         const total = subtotal + tax;
 
@@ -224,9 +250,10 @@
                 size: i.size,
                 sugar: i.sugar,
                 ice: i.ice,
+                toppings: i.toppings.map((topping) => topping.menu_item_id),
                 quantity: i.quantity,
-                unit_price: i.unitPrice,
-                line_total: parseFloat((i.unitPrice * i.quantity).toFixed(2))
+                unit_price: lineUnitPrice(i),
+                line_total: parseFloat((lineUnitPrice(i) * i.quantity).toFixed(2))
             })),
             subtotal: parseFloat(subtotal.toFixed(2)),
             tax: parseFloat(tax.toFixed(2)),
@@ -250,6 +277,12 @@
             }
 
             const data = await response.json();
+
+            if (response.status === 400 || response.status === 409) {
+                toast.dataset.status = 'warning';
+                toast.textContent = data.error || 'Order was not sent.';
+                return;
+            }
 
             if (response.ok && data.success) {
                 toast.dataset.status = 'success';
@@ -281,6 +314,7 @@
                 toast.classList.remove('is-visible');
             }, 4000);
             submitLabel.textContent = originalLabel;
+            if (ticketItems.length) btnSubmit.disabled = false;
         }
     }
     function escapeMenuText(value) {
@@ -298,17 +332,23 @@
             if (!Array.isArray(menu) || menu.length === 0) return;
 
             const grid = document.getElementById('itemGrid');
-            const { categoryFor } = globalThis.menuCategories;
+            const { kioskCategoryFor } = globalThis.menuCategories;
 
             const cards = document.createDocumentFragment();
             menu.forEach((item, idx) => {
-                const cat = categoryFor(item.name, item.category);
+                const cat = kioskCategoryFor(item.name, item.category);
+                if (!cat) return;
                 const code = `${cat.slice(0, 2).toUpperCase()}-${String(idx + 1).padStart(2, '0')}`;
                 const price = Number(item.price);
                 const card = document.createElement('div');
                 card.className = 'item-card';
                 card.dataset.category = cat;
-                card.addEventListener('click', () => handleItemTap(code, item.name, price, item.menu_item_id));
+                card.addEventListener('click', () => openToppings({
+                    code,
+                    name: item.name,
+                    price,
+                    menu_item_id: item.menu_item_id
+                }));
                 const details = document.createElement('div');
                 const itemCode = document.createElement('div');
                 itemCode.className = 'item-code';
@@ -330,6 +370,150 @@
     }
     loadCashierMenu();
 
+    const ticketPanel = document.querySelector('.ticket-panel');
+    const toppingPanel = document.getElementById('topping-panel');
+    const toppingForm = document.getElementById('topping-form');
+    const toppingTitle = document.getElementById('topping-title');
+    const toppingDrink = document.getElementById('topping-drink');
+    const toppingMods = document.getElementById('topping-mods');
+    const toppingCount = document.getElementById('topping-count');
+    const toppingList = document.getElementById('topping-list');
+    const toppingStatus = document.getElementById('topping-status');
+    const toppingAdd = document.getElementById('topping-add');
+    const toppingTotal = document.getElementById('topping-total');
+    const toppingCancel = document.getElementById('topping-cancel');
+
+    function selectedToppings() {
+        return toppingCatalog.filter((topping) => selectedToppingIds.has(topping.menu_item_id));
+    }
+
+    function renderToppingSummary() {
+        if (!pendingDrink) return;
+        toppingMods.innerHTML = [activeModifiers.sugar, activeModifiers.ice, activeModifiers.size]
+            .map((mod) => `<span class="tag-mod">${escapeMenuText(mod)}</span>`).join('');
+        const count = selectedToppingIds.size;
+        toppingCount.textContent = count ? `${count} selected` : 'Optional';
+        toppingTotal.textContent = formatMoney(lineUnitPrice({
+            basePrice: pendingDrink.price,
+            extraPrice: activeModifiers.extraPrice,
+            toppings: selectedToppings()
+        }));
+    }
+
+    function syncTicketToppings() {
+        for (const item of ticketItems) {
+            item.toppings = item.toppings.map((topping) => (
+                toppingCatalog.find((entry) => entry.menu_item_id === topping.menu_item_id) || topping
+            ));
+        }
+    }
+
+    async function fetchToppings() {
+        const response = await fetch('/api/kiosk/toppings', { cache: 'no-store' });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !Array.isArray(body)) {
+            throw new Error(body?.error || 'Toppings unavailable');
+        }
+        toppingCatalog = body;
+        syncTicketToppings();
+        return body;
+    }
+
+    function renderToppingChoices() {
+        toppingList.replaceChildren();
+        renderToppingSummary();
+        if (toppingCatalog.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'topping-empty';
+            empty.textContent = 'No toppings right now.';
+            toppingList.append(empty);
+            return;
+        }
+        toppingCatalog.forEach((topping) => {
+            const pressed = selectedToppingIds.has(topping.menu_item_id);
+            const selected = toppingCatalog.filter((entry) => selectedToppingIds.has(entry.menu_item_id) || entry.menu_item_id === topping.menu_item_id);
+            const short = kioskToppings.inventoryShortfall([...ticketItems, { quantity: 1, toppings: selected }]);
+            const blocked = !pressed && (topping.servings < 1 || Boolean(short));
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'topping-option';
+            button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+            button.disabled = blocked;
+            button.title = topping.name;
+            const check = document.createElement('span');
+            check.className = 'topping-check';
+            check.setAttribute('aria-hidden', 'true');
+            const title = document.createElement('span');
+            title.className = 'topping-name';
+            title.textContent = topping.name;
+            const price = document.createElement('span');
+            price.className = 'topping-price';
+            price.textContent = blocked
+                ? (topping.servings < 1 ? 'Sold out' : 'None left')
+                : `+${formatMoney(topping.price)}`;
+            button.append(check, title, price);
+            button.addEventListener('click', () => {
+                if (pressed) selectedToppingIds.delete(topping.menu_item_id);
+                else selectedToppingIds.add(topping.menu_item_id);
+                toppingStatus.textContent = '';
+                toppingStatus.classList.remove('is-error');
+                renderToppingChoices();
+            });
+            toppingList.append(button);
+        });
+    }
+
+    function closeToppings() {
+        pendingDrink = null;
+        selectedToppingIds = new Set();
+        toppingPanel.hidden = true;
+        ticketPanel.classList.remove('is-customizing');
+        toppingList.replaceChildren();
+        toppingStatus.textContent = '';
+        toppingStatus.classList.remove('is-error');
+    }
+
+    async function openToppings(drink) {
+        pendingDrink = drink;
+        selectedToppingIds = new Set();
+        toppingPanel.hidden = false;
+        ticketPanel.classList.add('is-customizing');
+        toppingTitle.textContent = drink.name;
+        toppingDrink.textContent = `Base ${formatMoney(drink.price)}`;
+        renderToppingSummary();
+        toppingStatus.textContent = 'Loading toppings…';
+        toppingStatus.classList.remove('is-error');
+        toppingList.replaceChildren();
+        toppingAdd.disabled = true;
+        try {
+            await fetchToppings();
+            renderToppingChoices();
+            renderTicket();
+            toppingStatus.textContent = '';
+        } catch (err) {
+            toppingStatus.textContent = 'Toppings unavailable. You can still add the drink.';
+            toppingStatus.classList.add('is-error');
+        } finally {
+            toppingAdd.disabled = false;
+        }
+    }
+
+    toppingCancel.addEventListener('click', closeToppings);
+    toppingForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!pendingDrink) return;
+        const selected = toppingCatalog.filter((topping) => selectedToppingIds.has(topping.menu_item_id));
+        const short = kioskToppings.inventoryShortfall([...ticketItems, { quantity: 1, toppings: selected }]);
+        if (short) {
+            toppingStatus.textContent = `${short.name} only has ${short.available} left.`;
+            toppingStatus.classList.add('is-error');
+            return;
+        }
+        const drink = pendingDrink;
+        closeToppings();
+        addDrink(drink, selected);
+    });
+
     // One delegated listener handles both the static controls and dynamic ticket rows.
     const actions = {
         category: button => filterCategory(button.dataset.category, button),
@@ -337,7 +521,12 @@
         ice: button => setIce(button.dataset.ice, button),
         size: button => setSize(button.dataset.size, Number(button.dataset.extraPrice), button),
         payment: button => setPaymentMethod(button.dataset.payment, button),
-        add: button => handleItemTap(button.dataset.code, button.dataset.name, Number(button.dataset.price)),
+        add: button => openToppings({
+            code: button.dataset.code,
+            name: button.dataset.name,
+            price: Number(button.dataset.price),
+            menu_item_id: null
+        }),
         reset: resetModifiers,
         void: voidTicket,
         submit: submitTicket,

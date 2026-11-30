@@ -36,7 +36,6 @@
                 <button class="category-btn" data-action="category" data-category="Milk Tea">Milk Tea</button>
                 <button class="category-btn" data-action="category" data-category="Fruit Tea">Fruit Tea</button>
                 <button class="category-btn" data-action="category" data-category="Specialty">Specialty</button>
-                <button class="category-btn" data-action="category" data-category="Toppings">Toppings</button>
             </div>
 
             <!-- Quick-Modifier Bar (Task 2) -->
@@ -146,31 +145,6 @@
                     <div class="item-price">$5.75</div>
                 </div>
 
-                <!-- Toppings -->
-                <div class="item-card" data-category="Toppings" data-action="add" data-code="TP-01" data-name="Extra Boba Pearls" data-price="0.75">
-                    <div>
-                        <div class="item-code">TP-01</div>
-                        <div class="item-name">Extra Boba Pearls</div>
-                    </div>
-                    <div class="item-price">$0.75</div>
-                </div>
-
-                <div class="item-card" data-category="Toppings" data-action="add" data-code="TP-02" data-name="Egg Pudding" data-price="0.85">
-                    <div>
-                        <div class="item-code">TP-02</div>
-                        <div class="item-name">Egg Pudding</div>
-                    </div>
-                    <div class="item-price">$0.85</div>
-                </div>
-
-                <div class="item-card" data-category="Toppings" data-action="add" data-code="TP-03" data-name="Lychee Jelly" data-price="0.75">
-                    <div>
-                        <div class="item-code">TP-03</div>
-                        <div class="item-name">Lychee Jelly</div>
-                    </div>
-                    <div class="item-price">$0.75</div>
-                </div>
-
             </div>
         </section>
 
@@ -188,11 +162,37 @@
                 </button>
             </div>
 
+            <section id="topping-panel" class="topping-panel" hidden aria-labelledby="topping-title">
+                <form id="topping-form" class="topping-form">
+                    <div class="topping-panel-head">
+                        <div class="topping-heading">
+                            <p class="topping-kicker">Customize drink</p>
+                            <h3 id="topping-title">Add toppings</h3>
+                        </div>
+                        <p id="topping-drink" class="topping-drink"></p>
+                    </div>
+                    <div id="topping-mods" class="row-modifiers topping-mods"></div>
+                    <div class="topping-section-label">
+                        <span>Toppings</span>
+                        <span id="topping-count" class="topping-count"></span>
+                    </div>
+                    <div id="topping-list" class="topping-list"></div>
+                    <p id="topping-status" class="topping-status" role="status"></p>
+                    <div class="topping-actions">
+                        <button type="button" class="topping-cancel" id="topping-cancel">Cancel</button>
+                        <button type="submit" class="topping-add" id="topping-add">
+                            <span>Add to ticket</span>
+                            <span id="topping-total"></span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
             <!-- Scrollable Items Area -->
             <div class="ticket-items-container" id="ticketContainer">
                 <div class="ticket-empty" id="ticketEmptyState">
                     <strong class="empty-ticket-title">Ticket is Empty</strong>
-                    <p class="empty-ticket-copy">Select modifiers above, then tap any drink to add it to the ticket.</p>
+                    <p class="empty-ticket-copy">Select sugar, ice, and size, then tap a drink. Toppings show up here.</p>
                 </div>
             </div>
 
@@ -237,6 +237,7 @@
 
     <script src="/js/shared/money.js"></script>
     <script src="/js/shared/menu.js"></script>
+    <script src="/js/shared/toppings.js"></script>
     <script src="/js/pages/cashier.js"></script>
 </body>
 

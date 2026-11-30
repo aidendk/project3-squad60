@@ -27,8 +27,8 @@
         condition: 'Sunny',
         icon: '',
         emoji: '🧋',
-        bannerText: 'Great day for freshly brewed boba!',
-        recommendationText: 'Classic Milk Tea',
+        bannerText: 'Good day for boba.',
+        recommendationText: 'Try Classic Milk Tea',
         recommendationCategory: 'Milk Tea',
         badge: 'Boba Favorite',
         highlightNames: ['classic milk tea']
@@ -126,6 +126,10 @@
     const checkoutSheet = document.getElementById('checkout-sheet');
     const checkoutBack = document.getElementById('checkout-back');
     const cart = new Map();
+    let toppingCatalog = [];
+    let pendingDrink = null;
+    let selectedToppingIds = new Set();
+    let toppingReturnFocus = null;
     let checkoutReturnFocus = null;
     let customer = null;
     let selectedRewardId = null;
@@ -135,13 +139,27 @@
     const cancelClearBtn = document.getElementById('cancel-clear-cart');
 
     function cartTotals() {
-        const promotions = applyPromotions([...cart.values()], activePromotions);
-        const subtotal = promotions.subtotal;
+        const drinks = new Map();
+        for (const item of cart.values()) {
+            const existing = drinks.get(item.menu_item_id);
+            if (existing) existing.quantity += item.quantity;
+            else drinks.set(item.menu_item_id, {
+                menu_item_id: item.menu_item_id,
+                name: item.name,
+                price: item.price,
+                category: item.category,
+                quantity: item.quantity
+            });
+        }
+        const promotions = applyPromotions([...drinks.values()], activePromotions);
+        const toppingCharge = kioskToppings.toppingChargeCents([...cart.values()]) / 100;
+        const subtotal = roundMoney(promotions.subtotal + toppingCharge);
+        const rewardBase = roundMoney(promotions.discountedSubtotal + toppingCharge);
         const applied = customer && selectedRewardId
-            ? kioskRewards.applyReward(promotions.discountedSubtotal, selectedRewardId)
+            ? kioskRewards.applyReward(rewardBase, selectedRewardId)
             : { discount: 0, points: 0 };
         const discount = applied ? applied.discount : 0;
-        const discounted = roundMoney(promotions.discountedSubtotal - discount);
+        const discounted = roundMoney(rewardBase - discount);
         const tax = roundMoney(discounted * TAX_RATE);
         return {
             subtotal,
@@ -199,7 +217,8 @@
             name.textContent = item.name;
             const lineTotal = document.createElement('span');
             lineTotal.className = 'line-total';
-            lineTotal.textContent = formatMoney(item.price * item.quantity);
+            const toppingPrice = item.toppings.reduce((sum, topping) => sum + topping.price, 0);
+            lineTotal.textContent = formatMoney(roundMoney(item.price + toppingPrice) * item.quantity);
             top.append(name, lineTotal);
 
             const controls = document.createElement('div');
@@ -210,7 +229,7 @@
             decrease.className = 'qty-btn';
             decrease.textContent = '−';
             decrease.setAttribute('aria-label', `Decrease ${item.name}`);
-            decrease.addEventListener('click', () => changeQuantity(item.menu_item_id, -1));
+            decrease.addEventListener('click', () => changeQuantity(item.key, -1));
 
             const qty = document.createElement('span');
             qty.className = 'qty';
@@ -220,9 +239,11 @@
             increase.type = 'button';
             increase.className = 'qty-btn';
             increase.textContent = '+';
-            increase.setAttribute('aria-label', `Increase ${item.name}`);
-            increase.disabled = item.quantity >= 20;
-            increase.addEventListener('click', () => changeQuantity(item.menu_item_id, 1));
+            const nextLines = [...cart.values()].map((line) => line.key === item.key ? { ...line, quantity: item.quantity + 1 } : line);
+            const outOfToppings = item.toppings.length > 0 && Boolean(kioskToppings.inventoryShortfall(nextLines));
+            increase.setAttribute('aria-label', outOfToppings ? `Increase ${item.name}. Not enough toppings in stock.` : `Increase ${item.name}`);
+            increase.disabled = item.quantity >= 20 || outOfToppings;
+            increase.addEventListener('click', () => changeQuantity(item.key, 1));
 
             const remove = document.createElement('button');
             remove.type = 'button';
@@ -230,13 +251,20 @@
             remove.textContent = 'Remove';
             remove.setAttribute('aria-label', `Remove ${item.name}`);
             remove.addEventListener('click', () => {
-                cart.delete(item.menu_item_id);
+                cart.delete(item.key);
                 cartStatus.textContent = `Removed ${item.name}. Total ${formatMoney(cartTotals().total)}.`;
                 renderCart();
             });
 
             controls.append(decrease, qty, increase, remove);
-            body.append(top, controls);
+            body.append(top);
+            if (item.toppings.length) {
+                const note = document.createElement('p');
+                note.className = 'cart-toppings';
+                note.textContent = item.toppings.map((topping) => topping.name).join(', ');
+                body.append(note);
+            }
+            body.append(controls);
             row.append(thumb, body);
             cartItems.append(row);
         });
@@ -245,46 +273,69 @@
     }
 
     let lastQtyClickTime = 0;
-    function changeQuantity(menuItemId, delta) {
+    function lineKey(menuItemId, toppings) {
+        const ids = toppings.map((topping) => topping.menu_item_id).sort((a, b) => a - b);
+        return `${menuItemId}:${ids.join(',')}`;
+    }
+
+    function changeQuantity(key, delta) {
         const now = Date.now();
         if (now - lastQtyClickTime < 300) {
             return;
         }
         lastQtyClickTime = now;
-        const item = cart.get(menuItemId);
+        const item = cart.get(key);
         if (!item) {
             return;
         }
         const nextQuantity = item.quantity + delta;
         if (nextQuantity <= 0) {
-            cart.delete(menuItemId);
+            cart.delete(key);
             cartStatus.textContent = `Removed ${item.name}. Total ${formatMoney(cartTotals().total)}.`;
         } else if (nextQuantity <= 20) {
+            const drinkTotal = [...cart.values()].reduce((sum, line) => sum + (line.menu_item_id === item.menu_item_id && line.key !== key ? line.quantity : 0), 0) + nextQuantity;
+            const nextLines = [...cart.values()].map((line) => line.key === key ? { ...line, quantity: nextQuantity } : line);
+            const short = kioskToppings.inventoryShortfall(nextLines);
+            if (drinkTotal > 20) {
+                cartStatus.textContent = 'You can add up to 20 of each drink.';
+                return;
+            }
+            if (short) {
+                cartStatus.textContent = `${short.name} only has ${short.available} left.`;
+                return;
+            }
             item.quantity = nextQuantity;
             cartStatus.textContent = `${item.name} quantity ${item.quantity}. Total ${formatMoney(cartTotals().total)}.`;
         }
         renderCart();
     }
 
-    function addToCart(drink) {
-        const existing = cart.get(drink.menu_item_id);
+    function addToCart(drink, toppings) {
+        const key = lineKey(drink.menu_item_id, toppings);
+        const existing = cart.get(key);
+        const nextQuantity = (existing ? existing.quantity : 0) + 1;
+        const drinkTotal = [...cart.values()].reduce((sum, line) => sum + (line.menu_item_id === drink.menu_item_id ? line.quantity : 0), 0) + 1;
+        if (nextQuantity > 20 || drinkTotal > 20) {
+            cartStatus.textContent = 'You can add up to 20 of each drink.';
+            return;
+        }
         if (existing) {
-            if (existing.quantity >= 20) {
-                cartStatus.textContent = 'You can add up to 20 of each drink.';
-                return;
-            }
-            existing.quantity += 1;
+            existing.quantity = nextQuantity;
+            existing.toppings = toppings;
         } else {
-            cart.set(drink.menu_item_id, {
+            cart.set(key, {
+                key,
                 menu_item_id: drink.menu_item_id,
                 name: drink.name,
                 price: drink.price,
                 image: drink.image,
                 category: drink.category,
-                quantity: 1
+                quantity: 1,
+                toppings
             });
         }
-        cartStatus.textContent = `Added ${drink.name}. Total ${formatMoney(cartTotals().total)}.`;
+        const toppingNote = toppings.length ? ` with ${toppings.map((topping) => topping.name).join(', ')}` : '';
+        cartStatus.textContent = `Added ${drink.name}${toppingNote}. Total ${formatMoney(cartTotals().total)}.`;
         renderCart();
     }
 
@@ -312,8 +363,8 @@
             const picked = isWeatherPick(drink);
             card.classList.toggle('is-weather-pick', picked);
             card.setAttribute('aria-label', picked
-                ? `Add ${drink.name}, ${formatMoney(drink.price)}, ${weatherPick.badge}`
-                : `Add ${drink.name}, ${formatMoney(drink.price)}`);
+                ? `Customize ${drink.name}, ${formatMoney(drink.price)}, ${weatherPick.badge}`
+                : `Customize ${drink.name}, ${formatMoney(drink.price)}`);
 
             const photo = document.createElement('span');
             photo.className = 'drink-photo';
@@ -341,7 +392,7 @@
                 const badge = document.createElement('span');
                 badge.className = 'promotion-badge';
                 const best = eligible.find(promotion => promotion.promo_id === pricing.items[0].promo_id);
-                badge.textContent = best ? `DEAL: -${formatMoney(pricing.discount)}` : 'BUY 1, GET 1 FREE';
+                badge.textContent = best ? `Save ${formatMoney(pricing.discount)}` : 'Buy 1, get 1 free';
                 badge.title = eligible.map(promotion => `${promotion.title}: ${promotionLabel(promotion)}`).join('; ');
                 copy.append(badge);
                 card.setAttribute('aria-label', `${card.getAttribute('aria-label')}. ${badge.textContent}. ${badge.title}`);
@@ -379,7 +430,7 @@
         } catch (err) {
             menuDrinks = [];
             menuGrid.replaceChildren();
-            menuStatus.textContent = 'The menu could not be loaded. Please try again.';
+            menuStatus.textContent = 'Menu unavailable. Try again in a moment.';
             menuStatus.classList.add('error');
         }
     }
@@ -401,9 +452,10 @@
         checkoutTotal.hidden = cart.size === 0;
         checkoutTotal.textContent = formatMoney(totals.total);
         placeOrderBtn.disabled = customerNameInput.value.trim() === '' || !dealsReady || submitting || cart.size === 0;
+        const saved = roundMoney(totals.promotionDiscount + totals.discount);
         checkoutSummary.textContent = dealsReady
-            ? `Total ${formatMoney(totals.total)} (including tax). Deals save ${formatMoney(totals.promotionDiscount)}; rewards save ${formatMoney(totals.discount)}.`
-            : 'Checking deals before checkout. If the connection is unavailable, please wait for it to return.';
+            ? `Total ${formatMoney(totals.total)} with tax${saved > 0 ? `. You saved ${formatMoney(saved)}` : ''}.`
+            : 'Checking deals…';
         if (cart.size === 0) {
             checkoutSheet.hidden = true;
             if (confirmation.hidden) {
@@ -472,7 +524,7 @@
         const customerName = customerNameInput.value.trim();
         const totals = cartTotals();
         if (!customerName || cart.size === 0) {
-            formStatus.textContent = 'Add a drink and enter a name before placing the order.';
+            formStatus.textContent = 'Enter a name to place the order.';
             formStatus.classList.remove('ok');
             return;
         }
@@ -489,7 +541,8 @@
                 body: JSON.stringify({
                     items: [...cart.values()].map((item) => ({
                         menu_item_id: item.menu_item_id,
-                        quantity: item.quantity
+                        quantity: item.quantity,
+                        toppings: item.toppings.map((topping) => topping.menu_item_id)
                     })),
                     customer_name: customerName,
                     total_price: totals.total,
@@ -503,11 +556,22 @@
                 if (response.status === 409 && Array.isArray(body.active_promotions) && Array.isArray(body.menu_items)) {
                     activePromotions = body.active_promotions;
                     body.menu_items.forEach(item => {
-                        const selected = cart.get(item.menu_item_id);
-                        if (selected) Object.assign(selected, { price: item.price, name: item.name, category: item.category });
+                        for (const selected of cart.values()) {
+                            if (selected.menu_item_id === item.menu_item_id) {
+                                Object.assign(selected, { price: item.price, name: item.name, category: item.category });
+                            }
+                        }
                         const drink = menuDrinks.find(drink => drink.menu_item_id === item.menu_item_id);
                         if (drink) Object.assign(drink, { price: item.price, name: item.name, category: categoryFor(item.name, item.category) });
                     });
+                    if (Array.isArray(body.toppings)) {
+                        toppingCatalog = body.toppings;
+                        for (const selected of cart.values()) {
+                            selected.toppings = selected.toppings.map((topping) => (
+                                toppingCatalog.find((entry) => entry.menu_item_id === topping.menu_item_id) || topping
+                            ));
+                        }
+                    }
                     showDeals();
                     renderMenu();
                     renderCart();
@@ -524,9 +588,9 @@
 
             confirmationNumber.textContent = `#${body.order_id}`;
             const earnedLine = customer && body.points_remaining != null
-                ? ` You earned +${body.points_earned} points today! New balance: ${body.points_remaining} points.`
+                ? ` +${body.points_earned} points, ${body.points_remaining} total.`
                 : '';
-            confirmationMessage.textContent = `Thanks, ${body.customer_name}. We'll call you when it's ready. Total ${formatMoney(body.total_price)}.${earnedLine}`;
+            confirmationMessage.textContent = `Thanks, ${body.customer_name}. Total ${formatMoney(body.total_price)}.${earnedLine}`;
             checkoutSheet.hidden = true;
             confirmation.hidden = false;
             setBackgroundHidden(true);
@@ -567,7 +631,7 @@
             return; // Ignore accidental double-tap jitter
         }
         lastCardClickTime = now;
-        addToCart({
+        openToppings({
             menu_item_id: Number(card.dataset.id),
             name: card.querySelector('.drink-name').textContent,
             price: Number(card.dataset.price),
@@ -576,15 +640,137 @@
         });
     });
 
+    const toppingDialog = document.getElementById('topping-dialog');
+    const toppingForm = document.getElementById('topping-form');
+    const toppingTitle = document.getElementById('topping-title');
+    const toppingDrink = document.getElementById('topping-drink');
+    const toppingList = document.getElementById('topping-list');
+    const toppingStatus = document.getElementById('topping-status');
+    const toppingAdd = document.getElementById('topping-add');
+    const toppingCancel = document.getElementById('topping-cancel');
+
+    function syncCartToppings() {
+        for (const item of cart.values()) {
+            item.toppings = item.toppings.map((topping) => (
+                toppingCatalog.find((entry) => entry.menu_item_id === topping.menu_item_id) || topping
+            ));
+        }
+    }
+
+    async function fetchToppings() {
+        const response = await fetch('/api/kiosk/toppings', { cache: 'no-store' });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !Array.isArray(body)) {
+            throw new Error(body?.error || 'Toppings unavailable');
+        }
+        toppingCatalog = body;
+        syncCartToppings();
+        return body;
+    }
+
+    function renderToppingChoices() {
+        toppingList.replaceChildren();
+        if (toppingCatalog.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'checkout-copy';
+            empty.textContent = 'No toppings right now.';
+            toppingList.append(empty);
+            return;
+        }
+        toppingCatalog.forEach((topping) => {
+            const pressed = selectedToppingIds.has(topping.menu_item_id);
+            const selected = toppingCatalog.filter((entry) => selectedToppingIds.has(entry.menu_item_id) || entry.menu_item_id === topping.menu_item_id);
+            const short = kioskToppings.inventoryShortfall([...cart.values(), { quantity: 1, toppings: selected }]);
+            const blocked = !pressed && (topping.servings < 1 || Boolean(short));
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'topping-option';
+            button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+            button.disabled = blocked;
+            const title = document.createElement('span');
+            title.className = 'topping-name';
+            title.textContent = topping.name;
+            const price = document.createElement('span');
+            price.className = 'topping-price';
+            price.textContent = `+${formatMoney(topping.price)}`;
+            const stock = document.createElement('span');
+            stock.className = 'topping-stock';
+            stock.textContent = topping.servings < 1 ? 'Sold out' : 'No more left for this order';
+            stock.hidden = !blocked;
+            const mark = document.createElement('span');
+            mark.className = 'topping-selected';
+            mark.textContent = 'Selected';
+            mark.hidden = !pressed;
+            button.append(title, price, stock, mark);
+            button.addEventListener('click', () => {
+                if (pressed) selectedToppingIds.delete(topping.menu_item_id);
+                else selectedToppingIds.add(topping.menu_item_id);
+                toppingStatus.textContent = pressed ? `${topping.name} removed.` : `${topping.name} selected.`;
+                toppingStatus.classList.remove('is-error');
+                renderToppingChoices();
+            });
+            toppingList.append(button);
+        });
+    }
+
+    async function openToppings(drink) {
+        pendingDrink = drink;
+        selectedToppingIds = new Set();
+        toppingReturnFocus = document.activeElement;
+        toppingTitle.textContent = drink.name;
+        toppingDrink.textContent = formatMoney(drink.price);
+        toppingStatus.textContent = 'Loading toppings…';
+        toppingStatus.classList.remove('is-error');
+        toppingList.replaceChildren();
+        toppingAdd.disabled = true;
+        toppingDialog.showModal();
+        try {
+            await fetchToppings();
+            renderToppingChoices();
+            renderCart();
+            toppingStatus.textContent = '';
+        } catch (err) {
+            toppingStatus.textContent = 'Toppings unavailable. You can still add the drink.';
+            toppingStatus.classList.add('is-error');
+        } finally {
+            toppingAdd.disabled = false;
+            toppingAdd.focus();
+        }
+    }
+
+    toppingCancel.addEventListener('click', () => {
+        toppingDialog.close();
+    });
+    toppingDialog.addEventListener('close', () => {
+        pendingDrink = null;
+        if (toppingReturnFocus && typeof toppingReturnFocus.focus === 'function') {
+            toppingReturnFocus.focus();
+        }
+    });
+    toppingForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!pendingDrink) return;
+        const selected = toppingCatalog.filter((topping) => selectedToppingIds.has(topping.menu_item_id));
+        const short = kioskToppings.inventoryShortfall([...cart.values(), { quantity: 1, toppings: selected }]);
+        if (short) {
+            toppingStatus.textContent = `${short.name} only has ${short.available} left.`;
+            toppingStatus.classList.add('is-error');
+            return;
+        }
+        const drink = pendingDrink;
+        toppingDialog.close();
+        addToCart(drink, selected);
+    });
+
     // Carol & Usability: Explicit Clear Cart Confirmation Flow
     if (clearCartBtn) {
         clearCartBtn.addEventListener('click', () => {
             if (cart.size === 0) return;
             if (clearCartDialog && typeof clearCartDialog.showModal === 'function') {
                 clearCartDialog.showModal();
-            } else if (confirm('Are you sure you want to remove all drinks from your order?')) {
+            } else if (confirm('Clear your order?')) {
                 cart.clear();
-                cartStatus.textContent = 'All drinks removed. Cart is empty.';
+                cartStatus.textContent = 'Order cleared.';
                 renderCart();
             }
         });
@@ -596,7 +782,7 @@
             if (clearCartDialog && clearCartDialog.open) {
                 clearCartDialog.close();
             }
-            cartStatus.textContent = 'All drinks removed. Cart is empty.';
+            cartStatus.textContent = 'Order cleared.';
             renderCart();
         });
     }
@@ -633,7 +819,7 @@
         }
         currentPoints.textContent = String(customer.points);
         const greeting = customer.returning ? 'Welcome back' : 'Welcome';
-        loyaltyWelcome.textContent = `${greeting}, ${customer.customerName}! Balance: ${customer.points} Points`;
+        loyaltyWelcome.textContent = `${greeting}, ${customer.customerName}. ${customer.points} points`;
         const rewards = kioskRewards.availableRewards(customer.points);
         if (selectedRewardId && !rewards.some((reward) => reward.id === selectedRewardId)) {
             selectedRewardId = null;
@@ -641,7 +827,7 @@
         if (rewards.length === 0) {
             const empty = document.createElement('p');
             empty.className = 'loyalty-welcome';
-            empty.textContent = 'Earn more points to redeem a reward.';
+            empty.textContent = `First reward at ${kioskRewards.rewardList()[0].points} points.`;
             rewardListEl.append(empty);
             return;
         }
@@ -825,7 +1011,7 @@
     function showDeals() {
         dealsBanner.hidden = activePromotions.length === 0;
         dealsMessage.textContent = activePromotions.map(promotion =>
-            `${promotion.title}: ${promotionLabel(promotion)} on ${promotion.target_category === 'ALL' || !promotion.target_category ? 'all drinks' : promotion.target_category}`
+            `${promotion.title}: ${promotionLabel(promotion)}${promotion.target_category === 'ALL' || !promotion.target_category ? '' : ` on ${promotion.target_category}`}`
         ).join(' · ');
     }
 
@@ -847,7 +1033,7 @@
                 dealsReady = false;
                 activePromotions = [];
                 dealsBanner.hidden = false;
-                dealsMessage.textContent = 'Deals could not be checked. Checkout will be available when the connection returns.';
+                dealsMessage.textContent = "Can't load deals. Checkout reopens once we reconnect.";
                 return false;
             } finally {
                 if (changed) {
@@ -864,7 +1050,7 @@
     if (selectedTab) {
         selectedTab.focus();
     }
-    KioskChat.init({ getCart: () => [...cart.values()].map(({ menu_item_id, quantity }) => ({ menu_item_id, quantity })) });
+    KioskChat.init({ getCart: () => [...cart.values()].map(({ menu_item_id, quantity, toppings }) => ({ menu_item_id, quantity, toppings: toppings.map((topping) => topping.name) })) });
     renderCart();
     loadMenu();
     loadPromotions();

@@ -8,7 +8,7 @@
         <div class="kiosk-header-bar">
         <div class="brand">
             <span class="logo" aria-hidden="true">
-                <svg viewBox="0 0 48 48" width="38" height="38">
+                <svg viewBox="0 0 48 48" width="56" height="56">
                     <rect width="48" height="48" rx="14" fill="#F3E6D4"/>
                     <path d="M15 15 L18 34 Q19 37 23 37 H25 Q29 37 30 34 L33 15 Z" fill="#E8C9A0"/>
                     <path d="M16.5 21 H31.5 L29.5 34 Q28.6 36 25 36 H23 Q19.4 36 18.5 34 Z" fill="#C68642"/>
@@ -39,12 +39,12 @@
                 <span id="weather-city">College Station</span>
             </div>
             <p id="weather-banner-text"></p>
-            <p id="weather-recommendation">Loading local weather recommendations…</p>
+            <p id="weather-recommendation">Loading weather…</p>
             <a class="weather-credit" href="https://www.weatherapi.com/" target="_blank" rel="noopener noreferrer">WeatherAPI.com</a>
         </aside>
         <aside id="deals-banner" class="deals-banner" aria-live="polite">
-            <strong>Today's specials</strong><p id="deals-message">Checking today's deals...</p>
-            <small>Best offer per drink, automatically applied at checkout.</small>
+            <strong>Today's deals</strong><p id="deals-message">Checking deals…</p>
+            <small>Applied automatically.</small>
         </aside>
     </header>
 
@@ -81,13 +81,13 @@
                 <div class="bag-body">
                     <div id="cart-empty" class="cart-empty">
                         <img src="/images/menu/signature-drink.svg" alt="">
-                        <p>Tap a drink to start your order.</p>
+                        <p>Tap a drink to start.</p>
                     </div>
                     <ul id="cart-items" class="cart-items" aria-label="Selected drinks"></ul>
                 </div>
                 <section id="redeem" class="redeem" aria-labelledby="redeem-heading">
                     <h3 id="redeem-heading">Quality Rewards</h3>
-                    <button type="button" id="loyalty-open">Enter phone number to earn and redeem points</button>
+                    <button type="button" id="loyalty-open">Add your phone number</button>
                     <p id="loyalty-welcome" class="loyalty-welcome" hidden></p>
                     <div id="reward-list" class="reward-list"></div>
                     <button type="button" class="secondary-btn" id="loyalty-signout" hidden>Not you?</button>
@@ -123,8 +123,8 @@
     <div id="checkout-sheet" class="checkout-sheet" hidden>
         <div class="checkout-card" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
             <form id="order-form">
-                <h2 id="checkout-title">Name for the order</h2>
-                <p class="checkout-copy">We'll call this name when the drinks are ready.</p>
+                <h2 id="checkout-title">What's your name?</h2>
+                <p class="checkout-copy">We'll call it when your order is ready.</p>
                 <p id="checkout-summary" class="checkout-copy" aria-live="polite"></p>
                 <label for="customer-name">Name</label>
                 <input id="customer-name" name="customer_name" type="text" maxlength="80" autocomplete="name" required>
@@ -140,7 +140,7 @@
     <div id="confirmation" class="confirm-screen" hidden>
         <p class="confirm-kicker">Order sent</p>
         <p id="confirmation-number" class="order-number"></p>
-        <h2>We'll start on it now</h2>
+        <h2>We'll call your name</h2>
         <p id="confirmation-message"></p>
         <button type="button" class="primary-btn" id="new-order-btn">Start new order</button>
     </div>
@@ -150,7 +150,7 @@
         <div class="chat-head">
             <div>
                 <h2 id="chat-title">Your drink guide</h2>
-                <p id="chat-description">AI help with drinks and ordering. Please confirm allergies with staff.</p>
+                <p id="chat-description">Check allergies with staff.</p>
             </div>
             <button type="button" id="chat-close" aria-label="Close drink assistant">Close</button>
         </div>
@@ -169,7 +169,6 @@
     <dialog id="loyalty-dialog" class="loyalty-dialog" aria-labelledby="loyalty-title">
         <form id="loyalty-form">
             <h2 id="loyalty-title">Quality Rewards</h2>
-            <p class="checkout-copy">Enter the phone number for this account.</p>
             <label for="loyalty-phone">Phone number</label>
             <input id="loyalty-phone" name="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" required>
             <div class="keypad" role="group" aria-label="Phone keypad">
@@ -198,17 +197,31 @@
 
     <dialog id="clear-cart-dialog" class="confirm-dialog" aria-labelledby="clear-dialog-title" aria-describedby="clear-dialog-desc">
         <form method="dialog" class="confirm-dialog-content">
-            <h2 id="clear-dialog-title">Clear Your Order?</h2>
-            <p id="clear-dialog-desc">Are you sure you want to remove all drinks from your order? This cannot be undone.</p>
+            <h2 id="clear-dialog-title">Clear your order?</h2>
+            <p id="clear-dialog-desc">Every drink will be removed.</p>
             <div class="confirm-dialog-actions">
-                <button type="button" id="confirm-clear-cart" class="danger-btn">Yes, clear order</button>
-                <button type="button" id="cancel-clear-cart" class="secondary-btn">Cancel, keep order</button>
+                <button type="button" id="confirm-clear-cart" class="danger-btn">Clear order</button>
+                <button type="button" id="cancel-clear-cart" class="secondary-btn">Keep order</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="topping-dialog" class="topping-dialog" aria-labelledby="topping-title" aria-describedby="topping-drink">
+        <form id="topping-form">
+            <h2 id="topping-title">Add toppings</h2>
+            <p id="topping-drink" class="checkout-copy"></p>
+            <div id="topping-list" class="topping-list"></div>
+            <p id="topping-status" class="form-status" role="status"></p>
+            <div class="gate-actions">
+                <button type="submit" class="primary-btn" id="topping-add">Add drink</button>
+                <button type="button" class="secondary-btn" id="topping-cancel">Cancel</button>
             </div>
         </form>
     </dialog>
 
     <script src="/js/shared/money.js"></script>
     <script src="/js/shared/menu.js"></script>
+    <script src="/js/shared/toppings.js"></script>
     <script src="/js/shared/rewards.js"></script>
     <script src="/js/shared/promotions.js"></script>
     <script src="/js/vendor/markdown-it.min.js"></script>

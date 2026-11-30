@@ -4,9 +4,46 @@ const { TAX_RATE: SALES_TAX_RATE, roundMoney } = require('../../public/js/shared
 const { insertKioskOrder } = require('../services/kiosk-orders');
 const { listPromotions } = require('../services/promotions');
 const { applyPromotions } = require('../../public/js/shared/promotions');
+const { categoryFor } = require('../../public/js/shared/menu');
+const { buildToppingCatalog, toppingChargeCents, inventoryDemand } = require('../../public/js/shared/toppings');
 
-function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), promotionsSchemaReady = Promise.resolve() }) {
+const toppingSql = `SELECT m.menu_item_id, m.name AS topping_name, m.price, m.category,
+        i.inventory_item_id, i.name AS ingredient_name, i.current_fill_level, r.quantity_required
+    FROM menu_item m
+    JOIN recipe r ON r.menu_item_id = m.menu_item_id
+    JOIN inventory_item i ON i.inventory_item_id = r.inventory_item_id
+    ORDER BY m.name, i.name`;
+
+function parseToppingIds(value) {
+    if (value == null) return [];
+    if (!Array.isArray(value) || value.length > 20) return null;
+    const ids = [];
+    const seen = new Set();
+    for (const entry of value) {
+        const id = Number(entry);
+        if (!Number.isInteger(id) || id <= 0 || seen.has(id)) return null;
+        seen.add(id);
+        ids.push(id);
+    }
+    ids.sort((a, b) => a - b);
+    return ids;
+}
+
+function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), promotionsSchemaReady = Promise.resolve(), orderSchemaReady = Promise.resolve() }) {
     const router = express.Router();
+
+    router.get('/api/kiosk/toppings', async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        try {
+            await menuSchemaReady;
+            const result = await pool.query({ text: toppingSql, query_timeout: 5000 });
+            res.json(buildToppingCatalog(result.rows));
+        } catch (err) {
+            console.error('Error loading kiosk toppings', err);
+            res.status(500).json({ error: 'Unable to load toppings' });
+        }
+    });
+
     router.post('/api/orders', express.json({ limit: '100kb' }), async (req, res) => {
         const { items, customer_name, total_price, order_source, customer_id, reward_id } = req.body || {};
         const customerName = typeof customer_name === 'string' ? customer_name.trim() : '';
@@ -34,32 +71,61 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
             return res.status(400).json({ error: 'items are required' });
         }
 
-        const mergedItems = new Map();
+        const pending = new Map();
+        const drinkQty = new Map();
         for (const item of items) {
             const menuItemId = Number(item && item.menu_item_id);
             const quantity = Number(item && item.quantity);
+            const toppingIds = parseToppingIds(item && item.toppings);
             if (!Number.isInteger(menuItemId) || menuItemId <= 0) {
                 return res.status(400).json({ error: 'Each item needs a menu_item_id' });
             }
             if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
                 return res.status(400).json({ error: 'Each item quantity must be from 1 to 20' });
             }
-            const nextQuantity = (mergedItems.get(menuItemId) || 0) + quantity;
+            if (!toppingIds) {
+                return res.status(400).json({ error: 'Each drink can include each topping once' });
+            }
+            const nextQuantity = (drinkQty.get(menuItemId) || 0) + quantity;
             if (nextQuantity > 20) {
                 return res.status(400).json({ error: 'Each item quantity must be from 1 to 20' });
             }
-            mergedItems.set(menuItemId, nextQuantity);
+            drinkQty.set(menuItemId, nextQuantity);
+            const key = `${menuItemId}:${toppingIds.join(',')}`;
+            const existing = pending.get(key);
+            if (existing) existing.quantity += quantity;
+            else pending.set(key, { menu_item_id: menuItemId, quantity, toppingIds });
         }
 
         try {
-            await Promise.all([menuSchemaReady, promotionsSchemaReady]);
-            const menuResult = await pool.query({
-                text: 'SELECT menu_item_id, name, price, category FROM menu_item WHERE menu_item_id = ANY($1::int[])',
-                values: [[...mergedItems.keys()]],
-                query_timeout: 5000
-            });
-            if (menuResult.rowCount !== mergedItems.size) {
+            await Promise.all([menuSchemaReady, promotionsSchemaReady, orderSchemaReady]);
+            const [menuResult, toppingResult] = await Promise.all([
+                pool.query({
+                    text: 'SELECT menu_item_id, name, price, category FROM menu_item WHERE menu_item_id = ANY($1::int[])',
+                    values: [[...drinkQty.keys()]],
+                    query_timeout: 5000
+                }),
+                pool.query({ text: toppingSql, query_timeout: 5000 })
+            ]);
+            if (menuResult.rowCount !== drinkQty.size) {
                 return res.status(400).json({ error: 'One or more drinks are not on the menu' });
+            }
+            const drinks = new Map(menuResult.rows.map((row) => [Number(row.menu_item_id), row]));
+            for (const menuItemId of drinkQty.keys()) {
+                if (categoryFor(drinks.get(menuItemId).name, drinks.get(menuItemId).category) === 'Toppings') {
+                    return res.status(400).json({ error: 'Add toppings onto a drink' });
+                }
+            }
+
+            const catalog = buildToppingCatalog(toppingResult.rows);
+            const catalogById = new Map(catalog.map((topping) => [topping.menu_item_id, topping]));
+            const lines = [...pending.values()].map((line) => ({
+                menu_item_id: line.menu_item_id,
+                quantity: line.quantity,
+                toppings: line.toppingIds.map((id) => catalogById.get(id))
+            }));
+            if (lines.some((line) => line.toppings.some((topping) => !topping))) {
+                return res.status(400).json({ error: 'One or more toppings are not available' });
             }
 
             const pricedItems = menuResult.rows.map((row) => ({
@@ -67,16 +133,18 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
                 name: row.name,
                 category: row.category,
                 price: Number(row.price),
-                quantity: mergedItems.get(row.menu_item_id)
+                quantity: drinkQty.get(row.menu_item_id)
             }));
             const activePromotions = await listPromotions(pool, { activeOnly: true });
             const promotionPricing = applyPromotions(pricedItems, activePromotions);
-            const subtotal = promotionPricing.subtotal;
-            const applied = applyReward(promotionPricing.discountedSubtotal, rewardId);
+            const toppingCharge = toppingChargeCents(lines) / 100;
+            const subtotal = roundMoney(promotionPricing.subtotal + toppingCharge);
+            const rewardBase = roundMoney(promotionPricing.discountedSubtotal + toppingCharge);
+            const applied = applyReward(rewardBase, rewardId);
             if (!applied) {
                 return res.status(400).json({ error: 'Unknown reward' });
             }
-            const discountedSubtotal = roundMoney(promotionPricing.discountedSubtotal - applied.discount);
+            const discountedSubtotal = roundMoney(rewardBase - applied.discount);
             const tax = roundMoney(discountedSubtotal * SALES_TAX_RATE);
             const expectedTotal = roundMoney(discountedSubtotal + tax);
 
@@ -85,12 +153,18 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
                     error: 'Prices or deals changed. Review the updated total before placing your order again.',
                     expected_total: expectedTotal,
                     active_promotions: activePromotions,
-                    menu_items: pricedItems
+                    menu_items: pricedItems,
+                    toppings: catalog
                 });
             }
 
             const savedOrder = await insertKioskOrder(pool, {
-                items: pricedItems,
+                items: lines.map((line) => ({
+                    menu_item_id: line.menu_item_id,
+                    quantity: line.quantity,
+                    customizations: line.toppings.map((topping) => topping.name)
+                })),
+                toppingNeeds: inventoryDemand(lines),
                 totalPrice: expectedTotal,
                 tax,
                 promotionDiscount: promotionPricing.discount,
@@ -133,4 +207,4 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
     return router;
 }
 
-module.exports = { createKioskOrdersRouter };
+module.exports = { createKioskOrdersRouter, toppingSql, parseToppingIds };

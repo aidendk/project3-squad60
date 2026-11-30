@@ -160,6 +160,7 @@
                 </div>
                 <h4>Recipe</h4>
                 ${recipeMarkup(item)}
+                ${customizationLines(item.customizations).length ? `<h4>Toppings</h4><p>${customizationLines(item.customizations).map((line) => escapeHtml(line)).join(', ')}</p>` : ''}
             </section>`;
         }).join('') || '<p class="no-recipe">No item details available.</p>';
         orderDetails.showModal();

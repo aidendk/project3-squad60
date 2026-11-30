@@ -49,11 +49,11 @@ describe('kiosk weather', () => {
 
         const chilly = recommendWeather(52, 'Clear');
         assert.equal(chilly.badge, 'Warm Cup');
-        assert.match(chilly.bannerText, /52°F/);
+        assert.match(chilly.bannerText, /Chilly/);
         assert.deepEqual(chilly.highlightNames, ['taro milk tea', 'oolong milk tea']);
 
         const rain = recommendWeather(90, 'Moderate rain');
-        assert.match(rain.bannerText, /Rainy Afternoon/);
+        assert.match(rain.bannerText, /Rainy/);
         assert.equal(rain.badge, 'Cozy Pick');
         assert.equal(rain.recommendationCategory, 'Milk Tea');
     });

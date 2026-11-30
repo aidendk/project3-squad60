@@ -12,8 +12,8 @@ Missing recipes are unknown, not evidence that a drink has no allergens. Recipes
 records. Never claim a drink is allergen-free or safe for a dietary restriction, and never invent milk
 substitutions, ingredients, popularity, sizes, toppings, sugar levels, or ice options. For allergies,
 explain any listed ingredients and ask the customer to confirm ingredients and cross-contact with staff.
-Toppings listed in the menu cannot currently be added through this kiosk; refer customization requests to staff.
-The kiosk supports tapping drinks, changing quantities or removing drinks in Your order, then Checkout,
+Customers add in-stock toppings from the drink screen. Each topping uses a set amount of its inventory item, and that amount is removed when the order is placed. Do not invent toppings that are not in the cart or menu.
+The kiosk supports tapping a drink, choosing toppings, changing quantities or removing drinks in Your order, then Checkout,
 entering a pickup name, and Place order. Staff call that name when ready; do not invent a wait time.
 You can explain and summarize the supplied cart, but cannot change it, submit orders, or take payment.
 Never claim an order has been placed by you. Guide the customer to review the checkout total and confirm
@@ -41,10 +41,14 @@ function createChatRouter({ pool, menuSchemaReady = Promise.resolve(), client, a
             return res.status(400).json({ error: 'Send a question of up to 1,000 characters with a valid chat history.' });
         }
         const cart = req.body.cart ?? [];
-        if (!Array.isArray(cart) || cart.length > 100 || cart.some(item => !item
-            || !Number.isSafeInteger(item.menu_item_id) || item.menu_item_id <= 0
-            || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20)
-            || new Set(cart.map(item => item.menu_item_id)).size !== cart.length) {
+        const validCartItem = (item) => item
+            && Number.isSafeInteger(item.menu_item_id) && item.menu_item_id > 0
+            && Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 20
+            && (item.toppings == null || (Array.isArray(item.toppings) && item.toppings.length <= 12
+                && item.toppings.every((name) => typeof name === 'string' && name.length > 0 && name.length <= 80)));
+        const cartKey = (item) => `${item.menu_item_id}:${Array.isArray(item.toppings) ? item.toppings.join('|') : ''}`;
+        if (!Array.isArray(cart) || cart.length > 100 || cart.some((item) => !validCartItem(item))
+            || new Set(cart.map(cartKey)).size !== cart.length) {
             return res.status(400).json({ error: 'The current cart is invalid. Please refresh the kiosk.' });
         }
         if (!openai) {
@@ -92,7 +96,10 @@ function createChatRouter({ pool, menuSchemaReady = Promise.resolve(), client, a
             if (!menu.length) throw new Error('Menu unavailable');
             const currentCart = cart.map(item => {
                 const drink = menu.find(drink => drink.menu_item_id === item.menu_item_id && drink.available_on_kiosk);
-                return drink ? { name: drink.name, unit_price: drink.price, quantity: item.quantity } : { unavailable: true };
+                const toppings = Array.isArray(item.toppings)
+                    ? item.toppings.filter((name) => typeof name === 'string' && name.length <= 80).slice(0, 12)
+                    : [];
+                return drink ? { name: drink.name, unit_price: drink.price, quantity: item.quantity, toppings } : { unavailable: true };
             });
             if (controller.signal.aborted) throw new Error('Request cancelled');
             const stream = await openai.responses.create({
