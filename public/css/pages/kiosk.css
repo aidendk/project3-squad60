@@ -148,6 +148,10 @@ h1 {
     display: block;
 }
 
+.weather-temp-badge img[hidden] {
+    display: none !important;
+}
+
 .weather-banner p {
     margin: 0;
 }
