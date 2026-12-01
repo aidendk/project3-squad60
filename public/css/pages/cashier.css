@@ -267,6 +267,7 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 .modifier-group {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
 }
 

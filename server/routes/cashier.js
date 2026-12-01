@@ -3,6 +3,7 @@ const { deductRecipeInventory } = require('../services/menu');
 const { deductToppingInventory } = require('../services/kiosk-orders');
 const { requireCashier } = require('../auth');
 const { toppingSql, parseToppingIds } = require('./kiosk-orders');
+const { parseDrinkOptions, customizationNotes } = require('../../public/js/shared/drink-options');
 const { buildToppingCatalog, inventoryDemand } = require('../../public/js/shared/toppings');
 
 function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
@@ -102,14 +103,11 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
                     throw Object.assign(new Error('One or more drinks are no longer on the menu. Reload the menu before ordering.'), { statusCode: 409 });
                 }
                 const qty = parseInt(item.quantity, 10) || 1;
+                const options = parseDrinkOptions(item);
                 const customizations = [
-                    ['Sugar', item.sugar],
-                    ['Ice', item.ice],
-                    ['Size', item.size]
-                ]
-                    .filter(([, value]) => typeof value === 'string' && value.trim())
-                    .map(([label, value]) => `${label}: ${value.trim()}`)
-                    .concat(item.toppings.map((topping) => topping.name));
+                    ...(options ? customizationNotes(options) : []),
+                    ...item.toppings.map((topping) => topping.name)
+                ];
                 resolvedItems.push({ ...item, menu_item_id: menuItemId, quantity: qty });
 
                 await client.query({

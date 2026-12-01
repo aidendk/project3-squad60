@@ -1,0 +1,62 @@
+(() => {
+    const isNode = typeof module !== 'undefined' && module.exports;
+
+    const SWEETNESS = ['0%', '25%', '50%', '75%', '100%'];
+    const ICE = ['No Ice', 'Less Ice', 'Regular Ice'];
+    const SIZES = [
+        { name: 'Small', extraCents: -50 },
+        { name: 'Medium', extraCents: 0 },
+        { name: 'Large', extraCents: 75 },
+        { name: 'XL', extraCents: 150 }
+    ];
+    const DEFAULTS = { sweetness: '100%', ice: 'Regular Ice', size: 'Medium' };
+
+    function sizeExtraCents(name) {
+        const size = SIZES.find((entry) => entry.name === name);
+        return size ? size.extraCents : null;
+    }
+
+    function sizeExtra(name) {
+        const cents = sizeExtraCents(name);
+        return cents == null ? null : cents / 100;
+    }
+
+    function sizeLabel(name) {
+        const cents = sizeExtraCents(name);
+        if (cents == null || cents === 0) return name;
+        const sign = cents > 0 ? '+' : '−';
+        return `${name} (${sign}$${(Math.abs(cents) / 100).toFixed(2)})`;
+    }
+
+    function parseDrinkOptions(item) {
+        const sweetness = item && item.sweetness;
+        const ice = item && item.ice;
+        const size = item && item.size;
+        const extraCents = sizeExtraCents(size);
+        if (!SWEETNESS.includes(sweetness) || !ICE.includes(ice) || extraCents == null) return null;
+        return { sweetness, ice, size, extraCents };
+    }
+
+    function customizationNotes(options) {
+        return [`Sweetness: ${options.sweetness}`, `Ice: ${options.ice}`, `Size: ${options.size}`];
+    }
+
+    function sizeChargeCents(lines) {
+        return lines.reduce((sum, line) => sum + sizeExtraCents(line.size) * line.quantity, 0);
+    }
+
+    const helpers = {
+        SWEETNESS,
+        ICE,
+        SIZES,
+        DEFAULTS,
+        sizeExtraCents,
+        sizeExtra,
+        sizeLabel,
+        parseDrinkOptions,
+        customizationNotes,
+        sizeChargeCents
+    };
+    if (isNode) module.exports = helpers;
+    else globalThis.drinkOptions = helpers;
+})();
