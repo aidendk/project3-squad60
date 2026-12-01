@@ -103,13 +103,11 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
                     throw Object.assign(new Error('One or more drinks are no longer on the menu. Reload the menu before ordering.'), { statusCode: 409 });
                 }
                 const qty = parseInt(item.quantity, 10) || 1;
-<<<<<<< HEAD
                 const options = parseDrinkOptions(item);
                 const customizations = [
                     ...(options ? customizationNotes(options) : []),
                     ...item.toppings.map((topping) => topping.name)
                 ];
-=======
                 resolvedItems.push({ ...item, menu_item_id: menuItemId, quantity: qty });
 
                 await client.query({
