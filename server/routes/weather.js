@@ -17,6 +17,8 @@ const FALLBACK_WEATHER = {
     highlightNames: ['classic milk tea']
 };
 
+const ICON_PATH = /^weather\/64x64\/(?:day|night)\/\d{1,4}\.png$/;
+
 function iconUrl(icon) {
     if (typeof icon !== 'string') {
         return '';
@@ -24,13 +26,19 @@ function iconUrl(icon) {
     const absolute = icon.startsWith('//') ? `https:${icon}` : icon;
     try {
         const url = new URL(absolute);
-        if (url.protocol === 'https:' && url.hostname === 'cdn.weatherapi.com') {
-            return url.href;
+        const path = url.pathname.slice(1);
+        if (url.protocol === 'https:' && url.hostname === 'cdn.weatherapi.com' && ICON_PATH.test(path)) {
+            return path;
         }
     } catch {
         return '';
     }
     return '';
+}
+
+function localIcon(icon) {
+    const path = iconUrl(icon);
+    return path ? `/api/weather/icon?path=${encodeURIComponent(path)}` : '';
 }
 
 function recommendWeather(tempF, conditionText) {
@@ -87,7 +95,7 @@ function toWeather(body) {
         city: 'College Station, TX',
         tempF,
         condition: condition.trim(),
-        icon: iconUrl(body.current.condition.icon),
+        icon: localIcon(body.current.condition.icon),
         ...recommendWeather(tempF, condition)
     };
 }
@@ -95,6 +103,24 @@ function toWeather(body) {
 function createWeatherRouter({ apiKey = process.env.WEATHER_API_KEY, fetchImpl = globalThis.fetch, now = Date.now } = {}) {
     const router = express.Router();
     let cached = null;
+
+    router.get('/api/weather/icon', async (req, res) => {
+        const path = typeof req.query.path === 'string' ? req.query.path : '';
+        if (!ICON_PATH.test(path)) {
+            return res.status(404).end();
+        }
+        try {
+            const response = await fetchImpl(`https://cdn.weatherapi.com/${path}`, { signal: AbortSignal.timeout(8000) });
+            if (!response.ok) {
+                return res.status(502).end();
+            }
+            res.set('Content-Type', 'image/png');
+            res.set('Cache-Control', 'public, max-age=3600');
+            res.send(Buffer.from(await response.arrayBuffer()));
+        } catch {
+            res.status(502).end();
+        }
+    });
 
     router.get('/api/weather', async (req, res) => {
         res.set('Cache-Control', 'no-store');

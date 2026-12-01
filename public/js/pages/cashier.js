@@ -1,4 +1,69 @@
 (() => {
+    const languageSelect = document.getElementById('cashier-language');
+    let savedLanguage = 'en';
+    try {
+        savedLanguage = localStorage.getItem('qb_cashier_language') || 'en';
+    } catch (error) {}
+    if (!['en', 'es', 'hi'].includes(savedLanguage)) savedLanguage = 'en';
+    languageSelect.value = savedLanguage;
+    document.cookie = `googtrans=/en/${savedLanguage}; path=/`;
+
+    function applyLanguage(targetLang) {
+        document.documentElement.lang = targetLang;
+        try {
+            localStorage.setItem('qb_cashier_language', targetLang);
+        } catch (error) {}
+
+        document.cookie = `googtrans=/en/${targetLang}; path=/`;
+        window.location.reload();
+    }
+
+    window.googleTranslateElementInit = () => {
+        if (!window.google?.translate?.TranslateElement) return;
+        new window.google.translate.TranslateElement({
+            pageLanguage: 'en',
+            includedLanguages: 'en,es,hi',
+            layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false
+        }, 'google_translate_element');
+
+        const waitForGoogleSelect = (attempt = 0) => {
+            const googleSelect = document.querySelector('.goog-te-combo');
+            if (googleSelect) {
+                googleSelect.value = savedLanguage;
+                googleSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            } else if (attempt < 40) {
+                setTimeout(() => waitForGoogleSelect(attempt + 1), 100);
+            }
+        };
+        waitForGoogleSelect();
+    };
+
+    languageSelect.addEventListener('change', () => applyLanguage(languageSelect.value));
+
+    const largeTextBtn = document.getElementById('large-text-btn');
+    const textStateText = largeTextBtn.querySelector('.text-state-text');
+
+    function setLargeText(enabled) {
+        document.documentElement.classList.toggle('large-text', enabled);
+        largeTextBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        textStateText.textContent = enabled ? 'On' : 'Off';
+        try {
+            localStorage.setItem('qb_large_text', enabled ? 'large' : 'normal');
+            sessionStorage.setItem('cashier-large-text', enabled ? 'on' : 'off');
+        } catch (error) {}
+    }
+
+    largeTextBtn.addEventListener('click', () => {
+        setLargeText(largeTextBtn.getAttribute('aria-pressed') !== 'true');
+    });
+
+    try {
+        if (sessionStorage.getItem('cashier-large-text') === 'on' || localStorage.getItem('qb_large_text') === 'large') {
+            setLargeText(true);
+        }
+    } catch (error) {}
+
     // Update Live Clock
     function updateClock() {
         const now = new Date();
@@ -8,11 +73,12 @@
     updateClock();
 
     // Active Modifiers State (Task 2)
+    const { sizeExtra, DEFAULTS } = globalThis.drinkOptions;
     const activeModifiers = {
-        sugar: '100%',
-        ice: 'Regular Ice',
-        size: 'Regular (M)',
-        extraPrice: 0.00
+        sweetness: DEFAULTS.sweetness,
+        ice: DEFAULTS.ice,
+        size: DEFAULTS.size,
+        extraPrice: sizeExtra(DEFAULTS.size)
     };
 
     // Active Ticket State (Task 3)
@@ -25,10 +91,10 @@
     const { TAX_RATE, formatMoney } = globalThis.shopMoney; // 8.25% Texas State Tax
 
     // Modifier controls
-    function setSugar(level, btn) {
+    function setSweetness(level, btn) {
         document.querySelectorAll('.mod-btn.sugar').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        activeModifiers.sugar = level;
+        activeModifiers.sweetness = level;
         renderToppingSummary();
     }
 
@@ -48,15 +114,15 @@
     }
 
     function resetModifiers() {
-        activeModifiers.sugar = '100%';
-        activeModifiers.ice = 'Regular Ice';
-        activeModifiers.size = 'Regular (M)';
-        activeModifiers.extraPrice = 0.00;
+        activeModifiers.sweetness = DEFAULTS.sweetness;
+        activeModifiers.ice = DEFAULTS.ice;
+        activeModifiers.size = DEFAULTS.size;
+        activeModifiers.extraPrice = sizeExtra(DEFAULTS.size);
 
         document.querySelectorAll('.mod-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.mod-btn.sugar')[2].classList.add('active'); // 100%
-        document.querySelectorAll('.mod-btn.ice')[2].classList.add('active');   // Regular Ice
-        document.querySelectorAll('.mod-btn.size')[0].classList.add('active');  // Regular
+        document.querySelector('.mod-btn.sugar[data-sweetness="100%"]').classList.add('active');
+        document.querySelector('.mod-btn.ice[data-ice="Regular Ice"]').classList.add('active');
+        document.querySelector('.mod-btn.size[data-size="Medium"]').classList.add('active');
         renderToppingSummary();
     }
 
@@ -89,7 +155,7 @@
     function addDrink(drink, toppings) {
         const existingIndex = ticketItems.findIndex(item =>
             (item.code === drink.code || (drink.menu_item_id && item.menu_item_id === drink.menu_item_id)) &&
-            item.sugar === activeModifiers.sugar &&
+            item.sweetness === activeModifiers.sweetness &&
             item.ice === activeModifiers.ice &&
             item.size === activeModifiers.size &&
             sameToppings(item.toppings, toppings)
@@ -105,7 +171,7 @@
                 name: drink.name,
                 menu_item_id: drink.menu_item_id,
                 size: activeModifiers.size,
-                sugar: activeModifiers.sugar,
+                sweetness: activeModifiers.sweetness,
                 ice: activeModifiers.ice,
                 basePrice: drink.price,
                 extraPrice: activeModifiers.extraPrice,
@@ -159,7 +225,7 @@
             container.innerHTML = `
                 <div class="ticket-empty" id="ticketEmptyState">
                     <strong class="empty-ticket-title">Ticket is Empty</strong>
-                    <p class="empty-ticket-copy">Select sugar, ice, and size, then tap a drink. Toppings show up here.</p>
+                    <p class="empty-ticket-copy">Select sweetness, ice, and size, then tap a drink. Toppings show up here.</p>
                 </div>
             `;
             btnVoid.disabled = true;
@@ -190,7 +256,7 @@
                     <div class="row-details">
                         <div class="row-name">${escapeMenuText(item.name)}</div>
                         <div class="row-modifiers">
-                            <span class="tag-mod">${item.sugar}</span>
+                            <span class="tag-mod">${item.sweetness}</span>
                             <span class="tag-mod">${item.ice}</span>
                             <span class="tag-mod">${item.size}</span>
                         </div>
@@ -248,7 +314,7 @@
                 name: i.name,
                 menu_item_id: i.menu_item_id,
                 size: i.size,
-                sugar: i.sugar,
+                sweetness: i.sweetness,
                 ice: i.ice,
                 toppings: i.toppings.map((topping) => topping.menu_item_id),
                 quantity: i.quantity,
@@ -389,7 +455,7 @@
 
     function renderToppingSummary() {
         if (!pendingDrink) return;
-        toppingMods.innerHTML = [activeModifiers.sugar, activeModifiers.ice, activeModifiers.size]
+        toppingMods.innerHTML = [activeModifiers.sweetness, activeModifiers.ice, activeModifiers.size]
             .map((mod) => `<span class="tag-mod">${escapeMenuText(mod)}</span>`).join('');
         const count = selectedToppingIds.size;
         toppingCount.textContent = count ? `${count} selected` : 'Optional';
@@ -517,9 +583,9 @@
     // One delegated listener handles both the static controls and dynamic ticket rows.
     const actions = {
         category: button => filterCategory(button.dataset.category, button),
-        sugar: button => setSugar(button.dataset.sugar, button),
+        sweetness: button => setSweetness(button.dataset.sweetness, button),
         ice: button => setIce(button.dataset.ice, button),
-        size: button => setSize(button.dataset.size, Number(button.dataset.extraPrice), button),
+        size: button => setSize(button.dataset.size, sizeExtra(button.dataset.size), button),
         payment: button => setPaymentMethod(button.dataset.payment, button),
         add: button => openToppings({
             code: button.dataset.code,

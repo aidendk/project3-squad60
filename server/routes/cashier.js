@@ -3,9 +3,10 @@ const { deductRecipeInventory } = require('../services/menu');
 const { deductToppingInventory } = require('../services/kiosk-orders');
 const { requireCashier } = require('../auth');
 const { toppingSql, parseToppingIds } = require('./kiosk-orders');
+const { parseDrinkOptions, customizationNotes } = require('../../public/js/shared/drink-options');
 const { buildToppingCatalog, inventoryDemand } = require('../../public/js/shared/toppings');
 
-function createCashierRouter({ pool }) {
+function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
     const router = express.Router();
     router.post('/api/cashier/order', requireCashier, async (req, res) => {
         const { cashier_id, payment_method, items, subtotal, tax, total } = req.body;
@@ -20,6 +21,7 @@ function createCashierRouter({ pool }) {
 
         let catalogById;
         try {
+            await menuSchemaReady;
             const toppingResult = await pool.query({ text: toppingSql, query_timeout: 5000 });
             catalogById = new Map(buildToppingCatalog(toppingResult.rows).map((topping) => [topping.menu_item_id, topping]));
         } catch (err) {
@@ -73,14 +75,15 @@ function createCashierRouter({ pool }) {
 
             // 2. Fetch menu items to map item names or menu_item_ids
             const menuResult = await client.query({
-                text: 'SELECT menu_item_id, LOWER(name) AS lower_name, name, price FROM menu_item',
+                text: 'SELECT menu_item_id, LOWER(name) AS lower_name, name, price FROM menu_item WHERE deleted_at IS NULL',
                 query_timeout: 5000
             });
             const menuRows = menuResult.rows;
 
             function findMenuItemId(item) {
                 if (item.menu_item_id && Number.isInteger(Number(item.menu_item_id))) {
-                    return Number(item.menu_item_id);
+                    const id = Number(item.menu_item_id);
+                    return menuRows.some(menuItem => menuItem.menu_item_id === id) ? id : null;
                 }
                 const target = (item.name || '').trim().toLowerCase();
                 const exact = menuRows.find(m => m.lower_name === target);
@@ -89,15 +92,22 @@ function createCashierRouter({ pool }) {
                 const partial = menuRows.find(m => target.includes(m.lower_name) || m.lower_name.includes(target));
                 if (partial) return partial.menu_item_id;
 
-                return menuRows[0]?.menu_item_id || 1;
+                return null;
             }
 
             // 3. Insert line items into order_item (singular, matching KDS and DB schema)
             const resolvedItems = [];
             for (const item of ordered) {
                 const menuItemId = findMenuItemId(item);
+                if (menuItemId === null) {
+                    throw Object.assign(new Error('One or more drinks are no longer on the menu. Reload the menu before ordering.'), { statusCode: 409 });
+                }
                 const qty = parseInt(item.quantity, 10) || 1;
-                const customizations = item.toppings.map((topping) => topping.name);
+                const options = parseDrinkOptions(item);
+                const customizations = [
+                    ...(options ? customizationNotes(options) : []),
+                    ...item.toppings.map((topping) => topping.name)
+                ];
                 resolvedItems.push({ ...item, menu_item_id: menuItemId, quantity: qty });
 
                 await client.query({

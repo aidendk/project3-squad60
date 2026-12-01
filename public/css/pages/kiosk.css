@@ -148,6 +148,10 @@ h1 {
     display: block;
 }
 
+.weather-temp-badge img[hidden] {
+    display: none !important;
+}
+
 .weather-banner p {
     margin: 0;
 }
@@ -170,7 +174,8 @@ h1 {
 }
 
 .a11y-controls a,
-.a11y-controls button {
+.a11y-controls button,
+.a11y-controls .language-selector select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -186,6 +191,16 @@ h1 {
     text-decoration: none;
     cursor: pointer;
     transition: transform 160ms var(--ease-out);
+}
+
+.a11y-controls .language-selector select {
+    font: inherit;
+    cursor: pointer;
+}
+
+.language-selector {
+    display: flex;
+    align-items: center;
 }
 
 .a11y-controls a {
@@ -927,6 +942,7 @@ html.high-contrast .logo {
 html.high-contrast .weather-banner,
 html.high-contrast .a11y-controls a,
 html.high-contrast .a11y-controls button,
+html.high-contrast .a11y-controls .language-selector select,
 html.high-contrast .drink-card,
 html.high-contrast .category-tabs button,
 html.high-contrast .checkout-card,
@@ -1244,6 +1260,25 @@ html.high-contrast .clear-cart-btn:hover:not(:disabled) {
     background: #330000 !important;
 }
 
+#google_translate_element {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.goog-te-banner-frame,
+.goog-te-balloon-frame,
+.goog-te-menu-frame,
+body > .skiptranslate {
+    display: none !important;
+}
+
+body {
+    top: 0 !important;
+}
+
 html.high-contrast .confirm-dialog-content {
     background: #000000 !important;
     border: 2px solid #ffffff !important;
@@ -1272,8 +1307,46 @@ html.high-contrast .confirm-dialog-actions .secondary-btn {
     font-size: 0.82rem;
 }
 
+.drink-options {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.85rem 0 1rem;
+}
+
+.option-label {
+    margin: 0 0 0.35rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.option-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.option-chip {
+    min-height: 2.6rem;
+    padding: 0.4rem 0.8rem;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.option-chip[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--card);
+    border-color: var(--ink);
+}
+
 .topping-dialog {
-    width: min(36rem, calc(100% - 2rem));
+    width: min(42rem, calc(100% - 2rem));
     max-height: calc(100vh - 2rem);
     overflow: auto;
     border: 1px solid var(--line);
@@ -1348,10 +1421,17 @@ html.high-contrast .confirm-dialog-actions .secondary-btn {
 }
 
 html.high-contrast .topping-dialog,
-html.high-contrast .topping-option {
+html.high-contrast .topping-option,
+html.high-contrast .option-chip {
     background: #000;
     color: #fff;
     border: 2px solid #fff;
+}
+
+html.high-contrast .option-chip[aria-pressed="true"] {
+    background: #ffd400;
+    color: #000;
+    border-color: #ffd400;
 }
 
 html.high-contrast .topping-option[aria-pressed="true"] {
@@ -1367,6 +1447,7 @@ html.high-contrast .cart-toppings {
 }
 
 html.large-text .topping-option,
+html.large-text .option-chip,
 html.large-text .cart-toppings {
     font-size: 1.15rem;
 }

@@ -29,6 +29,13 @@
             <a href="/" aria-label="Return to Home"><span aria-hidden="true">🏠</span> Home</a>
             <button type="button" id="large-text-btn" aria-pressed="false">Large text</button>
             <button type="button" id="contrast-btn" aria-pressed="false">High contrast</button>
+            <div class="language-selector">
+                <select id="kiosk-language" aria-label="Kiosk language">
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+            </div>
         </div>
         </div>
         <aside id="weather-widget" class="weather-banner" aria-live="polite">
@@ -210,6 +217,21 @@
         <form id="topping-form">
             <h2 id="topping-title">Add toppings</h2>
             <p id="topping-drink" class="checkout-copy"></p>
+            <div class="drink-options">
+                <div class="option-group">
+                    <p id="sweetness-label" class="option-label">Sweetness</p>
+                    <div id="sweetness-options" class="option-row" data-field="sweetness" role="group" aria-labelledby="sweetness-label"></div>
+                </div>
+                <div class="option-group">
+                    <p id="ice-label" class="option-label">Ice</p>
+                    <div id="ice-options" class="option-row" data-field="ice" role="group" aria-labelledby="ice-label"></div>
+                </div>
+                <div class="option-group">
+                    <p id="size-label" class="option-label">Size</p>
+                    <div id="size-options" class="option-row" data-field="size" role="group" aria-labelledby="size-label"></div>
+                </div>
+            </div>
+            <p class="option-label">Toppings</p>
             <div id="topping-list" class="topping-list"></div>
             <p id="topping-status" class="form-status" role="status"></p>
             <div class="gate-actions">
@@ -222,11 +244,14 @@
     <script src="/js/shared/money.js"></script>
     <script src="/js/shared/menu.js"></script>
     <script src="/js/shared/toppings.js"></script>
+    <script src="/js/shared/drink-options.js"></script>
     <script src="/js/shared/rewards.js"></script>
     <script src="/js/shared/promotions.js"></script>
     <script src="/js/vendor/markdown-it.min.js"></script>
     <script src="/js/components/chat-markdown.js"></script>
     <script src="/js/components/kiosk-chat.js"></script>
     <script src="/js/pages/kiosk.js"></script>
+    <div id="google_translate_element" aria-hidden="true"></div>
+    <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@ function createPagesRouter({ pool, menuSchemaReady = Promise.resolve() }) {
     router.get('/manager', requireManager, async (req, res) => {
         const [menu, inventory] = await Promise.allSettled([
             menuSchemaReady.then(() => pool.query({
-                text: 'SELECT menu_item_id, name, price, category FROM menu_item ORDER BY menu_item_id',
+                text: 'SELECT menu_item_id, name, price, category FROM menu_item WHERE deleted_at IS NULL ORDER BY menu_item_id',
                 query_timeout: 5000
             })),
             pool.query({

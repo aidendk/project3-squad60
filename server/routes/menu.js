@@ -8,7 +8,7 @@ function createMenuRouter({ pool, menuSchemaReady = Promise.resolve() }) {
     const router = express.Router();
     router.get('/api/menu', (req, res) => {
         menuSchemaReady.then(() => pool
-            .query('SELECT menu_item_id, name, price, category FROM menu_item ORDER BY menu_item_id'))
+            .query('SELECT menu_item_id, name, price, category FROM menu_item WHERE deleted_at IS NULL ORDER BY menu_item_id'))
             .then((query_res) => {
                 const menu = query_res.rows.map((row) => ({
                     menu_item_id: row.menu_item_id,
@@ -35,7 +35,7 @@ function createMenuRouter({ pool, menuSchemaReady = Promise.resolve() }) {
                         'name', i.name, 'quantity_required', r.quantity_required) ORDER BY r.recipe_id)
                         FROM recipe r JOIN inventory_item i USING (inventory_item_id)
                         WHERE r.menu_item_id = m.menu_item_id), '[]'::json) AS ingredients
-                    FROM menu_item m WHERE m.menu_item_id = $1`,
+                    FROM menu_item m WHERE m.menu_item_id = $1 AND m.deleted_at IS NULL`,
                 values: [id], query_timeout: 5000
             });
             if (!result.rowCount) return res.status(404).json({ error: 'Menu item not found. Reload the menu.' });
@@ -78,6 +78,7 @@ function createMenuRouter({ pool, menuSchemaReady = Promise.resolve() }) {
         const { item, error } = validateMenuItem(req.body);
         if (error) return res.status(400).json({ error });
         try {
+            await menuSchemaReady;
             res.status(201).json(await createMenuItem(pool, item));
         } catch (err) {
             if (err.status === 400 || err.status === 409) return res.status(err.status).json({ error: err.message });
@@ -95,7 +96,7 @@ function createMenuRouter({ pool, menuSchemaReady = Promise.resolve() }) {
         try {
             await menuSchemaReady;
             const result = await pool.query({
-                text: 'UPDATE menu_item SET price = $1 WHERE menu_item_id = $2 RETURNING menu_item_id, name, price, category',
+                text: 'UPDATE menu_item SET price = $1 WHERE menu_item_id = $2 AND deleted_at IS NULL RETURNING menu_item_id, name, price, category',
                 values: [price, id],
                 query_timeout: 5000
             });

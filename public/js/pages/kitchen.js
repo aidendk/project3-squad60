@@ -109,6 +109,53 @@
         return [displayValue(customizations)];
     }
 
+    function itemCustomizationsMarkup(item) {
+        const modifierLabels = new Map([
+            ['sugar', 'Sweetness'],
+            ['sweetness', 'Sweetness'],
+            ['ice', 'Ice'],
+            ['size', 'Size']
+        ]);
+        const modifiers = new Map();
+        const otherCustomizations = [];
+
+        customizationLines(item.customizations || item.modifications || item.modifiers).forEach((line) => {
+            const separator = line.indexOf(':');
+            const label = separator < 0 ? '' : line.slice(0, separator).trim().toLowerCase();
+            const modifierLabel = modifierLabels.get(label);
+            if (modifierLabel) {
+                modifiers.set(modifierLabel, line.slice(separator + 1).trim());
+            } else {
+                otherCustomizations.push(line);
+            }
+        });
+
+        [
+            ['Sweetness', item.sugar],
+            ['Ice', item.ice],
+            ['Size', item.size]
+        ].forEach(([label, value]) => {
+            if (!modifiers.has(label) && value !== null && value !== undefined && value !== '') {
+                modifiers.set(label, displayValue(value));
+            }
+        });
+
+        const modifierMarkup = ['Sweetness', 'Ice', 'Size']
+            .filter((label) => modifiers.has(label))
+            .map((label) => `<span><span class="customization-label">${label}:</span> ${escapeHtml(modifiers.get(label))}</span>`)
+            .join('');
+        const otherCustomizationMarkup = otherCustomizations.map((line) => {
+            const separator = line.indexOf(':');
+            const label = separator < 0 ? line : line.slice(0, separator);
+            const value = separator < 0 ? '' : ` ${line.slice(separator + 1).trim()}`;
+            return `<span><span class="customization-label">${escapeHtml(label)}${separator < 0 ? '' : ':'}</span>${escapeHtml(value)}</span>`;
+        }).join('');
+
+        return modifierMarkup || otherCustomizationMarkup
+            ? `<div class="customizations">${modifierMarkup}${otherCustomizationMarkup}</div>`
+            : '';
+    }
+
     function orderItems(order) {
         if (Array.isArray(order.items)) return order.items;
         if (order.items && typeof order.items === 'object') return Object.values(order.items);
@@ -119,11 +166,8 @@
         const itemObject = typeof item === 'object' && item !== null ? item : { name: item };
         const name = itemObject.name || itemObject.item_name || itemObject.menu_item_name || 'Unnamed item';
         const quantity = itemObject.quantity || itemObject.qty || 1;
-        const customizations = customizationLines(itemObject.customizations || itemObject.modifications || itemObject.modifiers);
         const instructions = itemObject.special_instructions || itemObject.instructions || itemObject.note;
-        const customizationsMarkup = customizations.length
-            ? `<div class="customizations">${customizations.map((line) => `<span><span class="customization-label">${escapeHtml(line.split(':')[0])}${line.includes(':') ? ':' : ''}</span>${line.includes(':') ? ` ${escapeHtml(line.slice(line.indexOf(':') + 1).trim())}` : ''}</span>`).join('')}</div>`
-            : '';
+        const customizationsMarkup = itemCustomizationsMarkup(itemObject);
         const instructionsMarkup = instructions
             ? `<p class="instructions">Note: ${escapeHtml(instructions)}</p>`
             : '';
