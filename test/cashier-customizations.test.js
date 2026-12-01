@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { createCashierRouter } = require('../server/routes/cashier');
 
 describe('cashier order customizations', () => {
-    it('saves sugar, ice, and size for kitchen tickets', async () => {
+    it('saves sweetness, ice, and size for kitchen tickets', async () => {
         let insertedOrderItem;
         const client = {
             async query(query) {
@@ -54,9 +54,9 @@ describe('cashier order customizations', () => {
                     name: 'Milk Tea',
                     menu_item_id: 1,
                     quantity: 1,
-                    sugar: '125%',
+                    sweetness: '125%',
                     ice: 'Hot',
-                    size: 'Large (L)',
+                    size: 'Large',
                     toppings: []
                 }],
                 subtotal: 5,
@@ -67,9 +67,9 @@ describe('cashier order customizations', () => {
 
         assert.equal(response.statusCode, 201);
         assert.deepEqual(JSON.parse(insertedOrderItem.values[3]), [
-            'Sugar: 125%',
+            'Sweetness: 125%',
             'Ice: Hot',
-            'Size: Large (L)'
+            'Size: Large'
         ]);
     });
 });
