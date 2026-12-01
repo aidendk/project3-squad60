@@ -1272,8 +1272,46 @@ html.high-contrast .confirm-dialog-actions .secondary-btn {
     font-size: 0.82rem;
 }
 
+.drink-options {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.85rem 0 1rem;
+}
+
+.option-label {
+    margin: 0 0 0.35rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.option-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.option-chip {
+    min-height: 2.6rem;
+    padding: 0.4rem 0.8rem;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.option-chip[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--card);
+    border-color: var(--ink);
+}
+
 .topping-dialog {
-    width: min(36rem, calc(100% - 2rem));
+    width: min(42rem, calc(100% - 2rem));
     max-height: calc(100vh - 2rem);
     overflow: auto;
     border: 1px solid var(--line);
@@ -1348,10 +1386,17 @@ html.high-contrast .confirm-dialog-actions .secondary-btn {
 }
 
 html.high-contrast .topping-dialog,
-html.high-contrast .topping-option {
+html.high-contrast .topping-option,
+html.high-contrast .option-chip {
     background: #000;
     color: #fff;
     border: 2px solid #fff;
+}
+
+html.high-contrast .option-chip[aria-pressed="true"] {
+    background: #ffd400;
+    color: #000;
+    border-color: #ffd400;
 }
 
 html.high-contrast .topping-option[aria-pressed="true"] {
@@ -1367,6 +1412,7 @@ html.high-contrast .cart-toppings {
 }
 
 html.large-text .topping-option,
+html.large-text .option-chip,
 html.large-text .cart-toppings {
     font-size: 1.15rem;
 }

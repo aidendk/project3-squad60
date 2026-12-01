@@ -6,6 +6,7 @@ const { listPromotions } = require('../services/promotions');
 const { applyPromotions } = require('../../public/js/shared/promotions');
 const { categoryFor } = require('../../public/js/shared/menu');
 const { buildToppingCatalog, toppingChargeCents, inventoryDemand } = require('../../public/js/shared/toppings');
+const { parseDrinkOptions, customizationNotes, sizeChargeCents } = require('../../public/js/shared/drink-options');
 
 const toppingSql = `SELECT m.menu_item_id, m.name AS topping_name, m.price, m.category,
         i.inventory_item_id, i.name AS ingredient_name, i.current_fill_level, r.quantity_required
@@ -78,6 +79,7 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
             const menuItemId = Number(item && item.menu_item_id);
             const quantity = Number(item && item.quantity);
             const toppingIds = parseToppingIds(item && item.toppings);
+            const options = parseDrinkOptions(item);
             if (!Number.isInteger(menuItemId) || menuItemId <= 0) {
                 return res.status(400).json({ error: 'Each item needs a menu_item_id' });
             }
@@ -87,15 +89,18 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
             if (!toppingIds) {
                 return res.status(400).json({ error: 'Each drink can include each topping once' });
             }
+            if (!options) {
+                return res.status(400).json({ error: 'Choose sweetness, ice, and size' });
+            }
             const nextQuantity = (drinkQty.get(menuItemId) || 0) + quantity;
             if (nextQuantity > 20) {
                 return res.status(400).json({ error: 'Each item quantity must be from 1 to 20' });
             }
             drinkQty.set(menuItemId, nextQuantity);
-            const key = `${menuItemId}:${toppingIds.join(',')}`;
+            const key = `${menuItemId}:${toppingIds.join(',')}:${options.sweetness}:${options.ice}:${options.size}`;
             const existing = pending.get(key);
             if (existing) existing.quantity += quantity;
-            else pending.set(key, { menu_item_id: menuItemId, quantity, toppingIds });
+            else pending.set(key, { menu_item_id: menuItemId, quantity, toppingIds, ...options });
         }
 
         try {
@@ -123,6 +128,9 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
             const lines = [...pending.values()].map((line) => ({
                 menu_item_id: line.menu_item_id,
                 quantity: line.quantity,
+                sweetness: line.sweetness,
+                ice: line.ice,
+                size: line.size,
                 toppings: line.toppingIds.map((id) => catalogById.get(id))
             }));
             if (lines.some((line) => line.toppings.some((topping) => !topping))) {
@@ -139,8 +147,9 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
             const activePromotions = await listPromotions(pool, { activeOnly: true });
             const promotionPricing = applyPromotions(pricedItems, activePromotions);
             const toppingCharge = toppingChargeCents(lines) / 100;
-            const subtotal = roundMoney(promotionPricing.subtotal + toppingCharge);
-            const rewardBase = roundMoney(promotionPricing.discountedSubtotal + toppingCharge);
+            const sizeCharge = sizeChargeCents(lines) / 100;
+            const subtotal = roundMoney(promotionPricing.subtotal + toppingCharge + sizeCharge);
+            const rewardBase = roundMoney(promotionPricing.discountedSubtotal + toppingCharge + sizeCharge);
             const applied = applyReward(rewardBase, rewardId);
             if (!applied) {
                 return res.status(400).json({ error: 'Unknown reward' });
@@ -163,7 +172,7 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
                 items: lines.map((line) => ({
                     menu_item_id: line.menu_item_id,
                     quantity: line.quantity,
-                    customizations: line.toppings.map((topping) => topping.name)
+                    customizations: [...customizationNotes(line), ...line.toppings.map((topping) => topping.name)]
                 })),
                 toppingNeeds: inventoryDemand(lines),
                 totalPrice: expectedTotal,

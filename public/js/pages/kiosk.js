@@ -18,6 +18,7 @@
     let promotionsRequest = null;
     let submitting = false;
     const { applyPromotions, matchesPromotion, promotionLabel } = globalThis.shopPromotions;
+    const { SWEETNESS, ICE, SIZES, DEFAULTS, sizeLabel, sizeChargeCents, parseDrinkOptions } = globalThis.drinkOptions;
     const dealsBanner = document.getElementById('deals-banner');
     const dealsMessage = document.getElementById('deals-message');
     const promotionDiscounts = document.getElementById('promotion-discounts');
@@ -128,6 +129,7 @@
     const cart = new Map();
     let toppingCatalog = [];
     let pendingDrink = null;
+    let pendingOptions = parseDrinkOptions(DEFAULTS);
     let selectedToppingIds = new Set();
     let toppingReturnFocus = null;
     let checkoutReturnFocus = null;
@@ -153,8 +155,9 @@
         }
         const promotions = applyPromotions([...drinks.values()], activePromotions);
         const toppingCharge = kioskToppings.toppingChargeCents([...cart.values()]) / 100;
-        const subtotal = roundMoney(promotions.subtotal + toppingCharge);
-        const rewardBase = roundMoney(promotions.discountedSubtotal + toppingCharge);
+        const sizeCharge = sizeChargeCents([...cart.values()]) / 100;
+        const subtotal = roundMoney(promotions.subtotal + toppingCharge + sizeCharge);
+        const rewardBase = roundMoney(promotions.discountedSubtotal + toppingCharge + sizeCharge);
         const applied = customer && selectedRewardId
             ? kioskRewards.applyReward(rewardBase, selectedRewardId)
             : { discount: 0, points: 0 };
@@ -218,7 +221,7 @@
             const lineTotal = document.createElement('span');
             lineTotal.className = 'line-total';
             const toppingPrice = item.toppings.reduce((sum, topping) => sum + topping.price, 0);
-            lineTotal.textContent = formatMoney(roundMoney(item.price + toppingPrice) * item.quantity);
+            lineTotal.textContent = formatMoney(roundMoney(item.price + item.sizeExtra + toppingPrice) * item.quantity);
             top.append(name, lineTotal);
 
             const controls = document.createElement('div');
@@ -258,13 +261,12 @@
 
             controls.append(decrease, qty, increase, remove);
             body.append(top);
-            if (item.toppings.length) {
-                const note = document.createElement('p');
-                note.className = 'cart-toppings';
-                note.textContent = item.toppings.map((topping) => topping.name).join(', ');
-                body.append(note);
-            }
-            body.append(controls);
+            const note = document.createElement('p');
+            note.className = 'cart-toppings';
+            const mods = [`${item.sweetness} sweet`, item.ice, item.size];
+            if (item.toppings.length) mods.push(item.toppings.map((topping) => topping.name).join(', '));
+            note.textContent = mods.join(' · ');
+            body.append(note, controls);
             row.append(thumb, body);
             cartItems.append(row);
         });
@@ -273,9 +275,9 @@
     }
 
     let lastQtyClickTime = 0;
-    function lineKey(menuItemId, toppings) {
+    function lineKey(menuItemId, toppings, options) {
         const ids = toppings.map((topping) => topping.menu_item_id).sort((a, b) => a - b);
-        return `${menuItemId}:${ids.join(',')}`;
+        return `${menuItemId}:${ids.join(',')}:${options.sweetness}:${options.ice}:${options.size}`;
     }
 
     function changeQuantity(key, delta) {
@@ -310,8 +312,8 @@
         renderCart();
     }
 
-    function addToCart(drink, toppings) {
-        const key = lineKey(drink.menu_item_id, toppings);
+    function addToCart(drink, toppings, options) {
+        const key = lineKey(drink.menu_item_id, toppings, options);
         const existing = cart.get(key);
         const nextQuantity = (existing ? existing.quantity : 0) + 1;
         const drinkTotal = [...cart.values()].reduce((sum, line) => sum + (line.menu_item_id === drink.menu_item_id ? line.quantity : 0), 0) + 1;
@@ -331,11 +333,15 @@
                 image: drink.image,
                 category: drink.category,
                 quantity: 1,
+                sweetness: options.sweetness,
+                ice: options.ice,
+                size: options.size,
+                sizeExtra: options.extraCents / 100,
                 toppings
             });
         }
         const toppingNote = toppings.length ? ` with ${toppings.map((topping) => topping.name).join(', ')}` : '';
-        cartStatus.textContent = `Added ${drink.name}${toppingNote}. Total ${formatMoney(cartTotals().total)}.`;
+        cartStatus.textContent = `Added ${drink.name}, ${options.size}, ${options.sweetness} sweet, ${options.ice}${toppingNote}. Total ${formatMoney(cartTotals().total)}.`;
         renderCart();
     }
 
@@ -542,6 +548,9 @@
                     items: [...cart.values()].map((item) => ({
                         menu_item_id: item.menu_item_id,
                         quantity: item.quantity,
+                        sweetness: item.sweetness,
+                        ice: item.ice,
+                        size: item.size,
                         toppings: item.toppings.map((topping) => topping.menu_item_id)
                     })),
                     customer_name: customerName,
@@ -668,8 +677,48 @@
         return body;
     }
 
+    function selectedToppings() {
+        return toppingCatalog.filter((topping) => selectedToppingIds.has(topping.menu_item_id));
+    }
+
+    function updateConfiguredPrice() {
+        if (!pendingDrink) return;
+        const toppingPrice = selectedToppings().reduce((sum, topping) => sum + topping.price, 0);
+        const total = roundMoney(pendingDrink.price + pendingOptions.extraCents / 100 + toppingPrice);
+        toppingDrink.textContent = formatMoney(total);
+        toppingAdd.textContent = `Add drink · ${formatMoney(total)}`;
+    }
+
+    function renderOptionRow(container, choices, selected) {
+        container.replaceChildren();
+        choices.forEach((choice) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'option-chip';
+            button.dataset.value = choice.value;
+            button.setAttribute('aria-pressed', choice.value === selected ? 'true' : 'false');
+            button.textContent = choice.label;
+            button.addEventListener('click', () => {
+                const next = parseDrinkOptions({ ...pendingOptions, [container.dataset.field]: choice.value });
+                if (!next) return;
+                pendingOptions = next;
+                renderDrinkOptions();
+                updateConfiguredPrice();
+                [...container.querySelectorAll('.option-chip')].find((button) => button.dataset.value === choice.value)?.focus();
+            });
+            container.append(button);
+        });
+    }
+
+    function renderDrinkOptions() {
+        renderOptionRow(document.getElementById('sweetness-options'), SWEETNESS.map((value) => ({ value, label: value })), pendingOptions.sweetness);
+        renderOptionRow(document.getElementById('ice-options'), ICE.map((value) => ({ value, label: value })), pendingOptions.ice);
+        renderOptionRow(document.getElementById('size-options'), SIZES.map((size) => ({ value: size.name, label: sizeLabel(size.name) })), pendingOptions.size);
+    }
+
     function renderToppingChoices() {
         toppingList.replaceChildren();
+        updateConfiguredPrice();
         if (toppingCatalog.length === 0) {
             const empty = document.createElement('p');
             empty.className = 'checkout-copy';
@@ -715,10 +764,12 @@
 
     async function openToppings(drink) {
         pendingDrink = drink;
+        pendingOptions = parseDrinkOptions(DEFAULTS);
         selectedToppingIds = new Set();
         toppingReturnFocus = document.activeElement;
         toppingTitle.textContent = drink.name;
-        toppingDrink.textContent = formatMoney(drink.price);
+        renderDrinkOptions();
+        updateConfiguredPrice();
         toppingStatus.textContent = 'Loading toppings…';
         toppingStatus.classList.remove('is-error');
         toppingList.replaceChildren();
@@ -758,8 +809,9 @@
             return;
         }
         const drink = pendingDrink;
+        const options = pendingOptions;
         toppingDialog.close();
-        addToCart(drink, selected);
+        addToCart(drink, selected, options);
     });
 
     // Carol & Usability: Explicit Clear Cart Confirmation Flow
@@ -1050,7 +1102,7 @@
     if (selectedTab) {
         selectedTab.focus();
     }
-    KioskChat.init({ getCart: () => [...cart.values()].map(({ menu_item_id, quantity, toppings }) => ({ menu_item_id, quantity, toppings: toppings.map((topping) => topping.name) })) });
+    KioskChat.init({ getCart: () => [...cart.values()].map(({ menu_item_id, quantity, toppings, sweetness, ice, size }) => ({ menu_item_id, quantity, sweetness, ice, size, toppings: toppings.map((topping) => topping.name) })) });
     renderCart();
     loadMenu();
     loadPromotions();

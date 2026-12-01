@@ -42,10 +42,12 @@
             <div class="modifier-bar" id="modifierBar">
                 <!-- Sugar % -->
                 <div class="modifier-group">
-                    <span class="modifier-label">Sugar:</span>
-                    <button class="mod-btn sugar" data-action="sugar" data-sugar="0%">0%</button>
-                    <button class="mod-btn sugar" data-action="sugar" data-sugar="50%">50%</button>
-                    <button class="mod-btn sugar active" data-action="sugar" data-sugar="100%">100%</button>
+                    <span class="modifier-label">Sweetness:</span>
+                    <button class="mod-btn sugar" data-action="sweetness" data-sweetness="0%">0%</button>
+                    <button class="mod-btn sugar" data-action="sweetness" data-sweetness="25%">25%</button>
+                    <button class="mod-btn sugar" data-action="sweetness" data-sweetness="50%">50%</button>
+                    <button class="mod-btn sugar" data-action="sweetness" data-sweetness="75%">75%</button>
+                    <button class="mod-btn sugar active" data-action="sweetness" data-sweetness="100%">100%</button>
                 </div>
 
                 <!-- Ice Level -->
@@ -59,8 +61,10 @@
                 <!-- Size -->
                 <div class="modifier-group">
                     <span class="modifier-label">Size:</span>
-                    <button class="mod-btn size active" data-action="size" data-size="Regular (M)" data-extra-price="0.00">Regular</button>
-                    <button class="mod-btn size" data-action="size" data-size="Large (L)" data-extra-price="0.75">Large (+$0.75)</button>
+                    <button class="mod-btn size" data-action="size" data-size="Small">Small (−$0.50)</button>
+                    <button class="mod-btn size active" data-action="size" data-size="Medium">Medium</button>
+                    <button class="mod-btn size" data-action="size" data-size="Large">Large (+$0.75)</button>
+                    <button class="mod-btn size" data-action="size" data-size="XL">XL (+$1.50)</button>
                 </div>
 
                 <!-- Reset to Defaults -->
@@ -192,7 +196,7 @@
             <div class="ticket-items-container" id="ticketContainer">
                 <div class="ticket-empty" id="ticketEmptyState">
                     <strong class="empty-ticket-title">Ticket is Empty</strong>
-                    <p class="empty-ticket-copy">Select sugar, ice, and size, then tap a drink. Toppings show up here.</p>
+                    <p class="empty-ticket-copy">Select sweetness, ice, and size, then tap a drink. Toppings show up here.</p>
                 </div>
             </div>
 
@@ -238,6 +242,7 @@
     <script src="/js/shared/money.js"></script>
     <script src="/js/shared/menu.js"></script>
     <script src="/js/shared/toppings.js"></script>
+    <script src="/js/shared/drink-options.js"></script>
     <script src="/js/pages/cashier.js"></script>
 </body>
 
