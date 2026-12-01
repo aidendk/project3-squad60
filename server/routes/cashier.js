@@ -103,11 +103,22 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
                     throw Object.assign(new Error('One or more drinks are no longer on the menu. Reload the menu before ordering.'), { statusCode: 409 });
                 }
                 const qty = parseInt(item.quantity, 10) || 1;
+<<<<<<< HEAD
                 const options = parseDrinkOptions(item);
                 const customizations = [
                     ...(options ? customizationNotes(options) : []),
                     ...item.toppings.map((topping) => topping.name)
                 ];
+=======
+                const customizations = [
+                    ['Sugar', item.sugar],
+                    ['Ice', item.ice],
+                    ['Size', item.size]
+                ]
+                    .filter(([, value]) => typeof value === 'string' && value.trim())
+                    .map(([label, value]) => `${label}: ${value.trim()}`)
+                    .concat(item.toppings.map((topping) => topping.name));
+>>>>>>> 0b3acab (Add customization handling for sugar, ice, and size in cashier orders)
                 resolvedItems.push({ ...item, menu_item_id: menuItemId, quantity: qty });
 
                 await client.query({
