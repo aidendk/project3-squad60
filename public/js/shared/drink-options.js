@@ -1,8 +1,8 @@
 (() => {
     const isNode = typeof module !== 'undefined' && module.exports;
 
-    const SWEETNESS = ['0%', '25%', '50%', '75%', '100%'];
-    const ICE = ['No Ice', 'Less Ice', 'Regular Ice'];
+    const SWEETNESS = ['0%', '25%', '50%', '75%', '100%', '125%'];
+    const ICE = ['No Ice', 'Less Ice', 'Regular Ice', 'Hot'];
     const SIZES = [
         { name: 'Small', extraCents: -50 },
         { name: 'Medium', extraCents: 0 },
