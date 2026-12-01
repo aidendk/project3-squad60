@@ -102,7 +102,14 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
                     throw Object.assign(new Error('One or more drinks are no longer on the menu. Reload the menu before ordering.'), { statusCode: 409 });
                 }
                 const qty = parseInt(item.quantity, 10) || 1;
-                const customizations = item.toppings.map((topping) => topping.name);
+                const customizations = [
+                    ['Sugar', item.sugar],
+                    ['Ice', item.ice],
+                    ['Size', item.size]
+                ]
+                    .filter(([, value]) => typeof value === 'string' && value.trim())
+                    .map(([label, value]) => `${label}: ${value.trim()}`)
+                    .concat(item.toppings.map((topping) => topping.name));
                 resolvedItems.push({ ...item, menu_item_id: menuItemId, quantity: qty });
 
                 await client.query({
