@@ -174,7 +174,8 @@ h1 {
 }
 
 .a11y-controls a,
-.a11y-controls button {
+.a11y-controls button,
+.a11y-controls .language-selector select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -190,6 +191,16 @@ h1 {
     text-decoration: none;
     cursor: pointer;
     transition: transform 160ms var(--ease-out);
+}
+
+.a11y-controls .language-selector select {
+    font: inherit;
+    cursor: pointer;
+}
+
+.language-selector {
+    display: flex;
+    align-items: center;
 }
 
 .a11y-controls a {
@@ -931,6 +942,7 @@ html.high-contrast .logo {
 html.high-contrast .weather-banner,
 html.high-contrast .a11y-controls a,
 html.high-contrast .a11y-controls button,
+html.high-contrast .a11y-controls .language-selector select,
 html.high-contrast .drink-card,
 html.high-contrast .category-tabs button,
 html.high-contrast .checkout-card,
@@ -1246,6 +1258,25 @@ html.high-contrast .clear-cart-btn {
 
 html.high-contrast .clear-cart-btn:hover:not(:disabled) {
     background: #330000 !important;
+}
+
+#google_translate_element {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.goog-te-banner-frame,
+.goog-te-balloon-frame,
+.goog-te-menu-frame,
+body > .skiptranslate {
+    display: none !important;
+}
+
+body {
+    top: 0 !important;
 }
 
 html.high-contrast .confirm-dialog-content {
