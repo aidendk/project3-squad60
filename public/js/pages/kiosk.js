@@ -1031,10 +1031,19 @@
         weatherBannerText.textContent = body.bannerText;
         weatherRecommendation.textContent = body.recommendationText;
         weatherEmoji.textContent = body.emoji || '🧋';
-        if (body.icon) {
-            weatherIcon.src = body.icon;
+        weatherIcon.onload = () => {
             weatherIcon.hidden = false;
             weatherEmoji.hidden = true;
+        };
+        weatherIcon.onerror = () => {
+            weatherIcon.removeAttribute('src');
+            weatherIcon.hidden = true;
+            weatherEmoji.hidden = false;
+        };
+        if (body.icon) {
+            weatherEmoji.hidden = true;
+            weatherIcon.hidden = false;
+            weatherIcon.src = body.icon;
         } else {
             weatherIcon.removeAttribute('src');
             weatherIcon.hidden = true;

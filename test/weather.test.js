@@ -75,11 +75,46 @@ describe('kiosk weather', () => {
             assert.equal(first.status, 200);
             assert.equal(first.body.tempF, 78);
             assert.equal(first.body.condition, 'Partly cloudy');
-            assert.equal(first.body.icon, 'https://cdn.weatherapi.com/weather/64x64/day/116.png');
+            assert.equal(first.body.icon, '/api/weather/icon?path=weather%2F64x64%2Fday%2F116.png');
             assert.equal(first.body.recommendationText, recommendWeather(78, 'Partly cloudy').recommendationText);
             assert.deepEqual(second.body, first.body);
             assert.equal(calls, 1);
             assert.equal(JSON.stringify(first.body).includes('secret-key'), false);
+        } finally {
+            server.close();
+        }
+    });
+
+    it('serves the weather icon from this server and rejects other paths', async () => {
+        const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+        let requested = '';
+        const app = express();
+        app.use(createWeatherRouter({
+            fetchImpl: async (url) => {
+                requested = String(url);
+                return { ok: true, arrayBuffer: async () => png };
+            }
+        }));
+        const server = await listen(app);
+        const { port } = server.address();
+        try {
+            const good = await new Promise((resolve, reject) => {
+                http.get({ hostname: '127.0.0.1', port, path: '/api/weather/icon?path=weather%2F64x64%2Fnight%2F113.png' }, (res) => {
+                    const chunks = [];
+                    res.on('data', (chunk) => chunks.push(chunk));
+                    res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
+                }).on('error', reject);
+            });
+            const bad = await new Promise((resolve, reject) => {
+                http.get({ hostname: '127.0.0.1', port, path: '/api/weather/icon?path=https%3A%2F%2Fevil.test%2Fa.png' }, (res) => {
+                    res.resume();
+                    res.on('end', () => resolve(res.statusCode));
+                }).on('error', reject);
+            });
+            assert.equal(good.status, 200);
+            assert.deepEqual(good.body, png);
+            assert.equal(requested, 'https://cdn.weatherapi.com/weather/64x64/night/113.png');
+            assert.equal(bad, 404);
         } finally {
             server.close();
         }
