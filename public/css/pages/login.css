@@ -97,3 +97,47 @@ footer a {
 footer a:hover {
     color: var(--brand);
 }
+
+/* Login error recovery */
+.login-recovery-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.login-recovery-actions a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.login-return {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+.login-return:hover {
+    background: var(--bg-surface-subtle);
+    border-color: var(--brand);
+    text-decoration: underline;
+}
+
+.login-error {
+    overflow-wrap: anywhere;
+}
+
+html.high-contrast .login-recovery-actions a {
+    background: var(--bg-card);
+    color: var(--brand);
+    border: 2px solid var(--border);
+}

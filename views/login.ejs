@@ -1,32 +1,50 @@
 <!DOCTYPE html>
 <html lang="en" data-page="login">
 <head>
-    <%- include('partials/head', { page: 'login', pageTitle: `${signInHeading} - Quality Boba` }) %>
+    <%- include('partials/head', {
+        page: 'login',
+        pageTitle: `${signInHeading} - Quality Boba`
+    }) %>
 </head>
 <body>
     <main class="portal-container">
         <header class="portal-header">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px;">
-                <p class="brand-eyebrow" style="margin-bottom: 0;">Quality Boba &bull; Squad 60</p>
-                <a href="/" class="home-nav-btn home-nav-btn--light" aria-label="Return to Home"><span aria-hidden="true">🏠</span> Home</a>
-            </div>
+            <p class="brand-eyebrow">Quality Boba &bull; Squad 60</p>
             <h1><%= signInHeading %></h1>
-            <p class="login-copy">Use a Google account authorized for this staff page.</p>
+            <p class="login-copy">
+                Use a Google account authorized for this staff page.
+            </p>
         </header>
 
-        <% if (error) { %>
-            <p class="login-error" role="alert"><%= error %></p>
+        <% if (!googleConfigured) { %>
+            <p id="login-feedback" class="login-error" role="alert">
+                Staff sign-in is temporarily unavailable.
+                Please contact your manager.
+            </p>
+        <% } else if (error) { %>
+            <p id="login-feedback" class="login-error" role="alert">
+                <%= error %>
+            </p>
         <% } %>
 
-        <% if (googleConfigured) { %>
-            <a class="google-signin" href="/auth/google">Continue with Google</a>
-        <% } else { %>
-            <p class="login-error" role="alert">Google login is not configured on this server.</p>
-        <% } %>
+        <div class="login-recovery-actions">
+            <% if (googleConfigured && signInAction) { %>
+                <a class="google-signin"
+                   href="/auth/google"
+                   <% if (error) { %>
+                       aria-describedby="login-feedback"
+                   <% } %>>
+                    <%= signInAction %>
+                </a>
+            <% } %>
+
+            <a class="login-return" href="/">
+                Return to Portal Hub
+            </a>
+        </div>
 
         <footer>
-            <a href="/">Return to portal</a>
-            <span>Staff only</span>
+            <span>Staff access only</span>
         </footer>
     </main>
 </body>

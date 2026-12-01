@@ -9,12 +9,30 @@ const {
 } = require('../auth');
 
 const loginErrors = {
-    unauthorized: 'This Google account is not authorized for staff access.',
-    denied: 'Google sign-in was cancelled or failed.',
-    config: 'Cashier login is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.',
-    no_email: 'Google did not provide an email address for this account.',
-    manager_required: 'This Google account does not have manager access. Choose an approved manager account.',
-    session_expired: 'Your session ended. Please sign in again to continue.'
+    unauthorized: {
+        message: 'This Google account does not have staff access. Try an approved staff account or contact your manager.',
+        action: 'Try another Google account'
+    },
+    denied: {
+        message: 'Google sign-in was cancelled or could not be completed. Please try again.',
+        action: 'Try Google sign-in again'
+    },
+    config: {
+        message: 'Staff sign-in is temporarily unavailable. Please contact your manager.',
+        action: null
+    },
+    no_email: {
+        message: 'We could not retrieve an email address from Google. Please try another account.',
+        action: 'Try another Google account'
+    },
+    manager_required: {
+        message: 'This account does not have manager access. Sign in with an approved manager account.',
+        action: 'Use a manager account'
+    },
+    session_expired: {
+        message: 'Your session ended. Sign in again to return to your staff page.',
+        action: 'Sign in again'
+    }
 };
 
 function createAuthRouter() {
@@ -41,9 +59,14 @@ function createAuthRouter() {
 
         const signInHeading = signInHeadings[req.session.staffDestination] || 'Cashier sign in';
 
+        const loginError = loginErrors[errorKey];
+
         res.render('login', {
             signInHeading,
-            error: loginErrors[errorKey] || null,
+            error: loginError?.message || null,
+            signInAction: loginError
+                ? loginError.action
+                : 'Continue with Google',
             googleConfigured: googleAuthConfigured()
         });
     });
