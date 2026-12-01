@@ -70,3 +70,7 @@ h1 {
     font-size: 0.8rem;
     margin-left: 6px;
 }
+
+.container .contrast-toggle-btn {
+    color: var(--brand);
+}

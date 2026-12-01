@@ -12,9 +12,8 @@
             <h1>Kitchen Display</h1>
         </div>
         <div class="header-right">
-            <span class="last-updated" id="last-updated">Loading orders...</span>
+            <a href="/" class="home-nav-btn" aria-label="Return to Home">Home</a>
             <div class="language-selector">
-                <label for="kitchen-language">Language</label>
                 <select id="kitchen-language" aria-label="Kitchen display language">
                     <option value="en">English</option>
                     <option value="es">Español</option>
@@ -22,12 +21,12 @@
                 </select>
             </div>
             <div class="a11y-controls" aria-label="Display settings">
-                <a href="/" class="home-nav-btn" aria-label="Return to Home"><span aria-hidden="true">🏠</span> Home</a>
-                <button type="button" id="large-text-btn" aria-pressed="false"><span aria-hidden="true">🔍</span> Large text</button>
-                <button type="button" id="contrast-btn" aria-pressed="false"><span aria-hidden="true">👁️</span> High contrast</button>
+                <button type="button" id="contrast-btn" aria-pressed="false">High contrast</button>
+                <button type="button" id="large-text-btn" aria-pressed="false">Large text</button>
             </div>
+            <a href="/logout?next=/kitchen" class="kitchen-logout">Sign out</a>
+            <span class="last-updated" id="last-updated">Loading orders...</span>
         </div>
-        <a href="/logout?next=/kitchen" class="kitchen-logout">Sign out</a>
     </header>
 
     <main class="board">

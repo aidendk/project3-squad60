@@ -131,6 +131,10 @@
         document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
         button.classList.add('active');
 
+        document.querySelectorAll('.item-group-heading').forEach(heading => {
+            heading.style.display = category === 'All' ? 'block' : 'none';
+        });
+
         const cards = document.querySelectorAll('.item-card');
         cards.forEach(card => {
             if (category === 'All' || card.getAttribute('data-category') === category) {
@@ -399,35 +403,55 @@
 
             const grid = document.getElementById('itemGrid');
             const { kioskCategoryFor } = globalThis.menuCategories;
+            const categoryOrder = ['Milk Tea', 'Fruit Tea', 'Specialty'];
+            const grouped = new Map();
 
-            const cards = document.createDocumentFragment();
             menu.forEach((item, idx) => {
                 const cat = kioskCategoryFor(item.name, item.category);
                 if (!cat) return;
-                const code = `${cat.slice(0, 2).toUpperCase()}-${String(idx + 1).padStart(2, '0')}`;
-                const price = Number(item.price);
-                const card = document.createElement('div');
-                card.className = 'item-card';
-                card.dataset.category = cat;
-                card.addEventListener('click', () => openToppings({
-                    code,
-                    name: item.name,
-                    price,
-                    menu_item_id: item.menu_item_id
-                }));
-                const details = document.createElement('div');
-                const itemCode = document.createElement('div');
-                itemCode.className = 'item-code';
-                itemCode.textContent = code;
-                const title = document.createElement('div');
-                title.className = 'item-name';
-                title.textContent = item.name;
-                const amount = document.createElement('div');
-                amount.className = 'item-price';
-                amount.textContent = `$${price.toFixed(2)}`;
-                details.append(itemCode, title);
-                card.append(details, amount);
-                cards.append(card);
+                if (!grouped.has(cat)) grouped.set(cat, []);
+                grouped.get(cat).push({ item, idx, cat });
+            });
+
+            const orderedCategories = [
+                ...categoryOrder.filter(cat => grouped.has(cat)),
+                ...[...grouped.keys()].filter(cat => !categoryOrder.includes(cat))
+            ];
+
+            const cards = document.createDocumentFragment();
+            orderedCategories.forEach(cat => {
+                const heading = document.createElement('h3');
+                heading.className = 'item-group-heading';
+                heading.dataset.categoryHeading = cat;
+                heading.textContent = cat;
+                cards.append(heading);
+
+                grouped.get(cat).forEach(({ item, idx }) => {
+                    const code = `${cat.slice(0, 2).toUpperCase()}-${String(idx + 1).padStart(2, '0')}`;
+                    const price = Number(item.price);
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    card.dataset.category = cat;
+                    card.addEventListener('click', () => openToppings({
+                        code,
+                        name: item.name,
+                        price,
+                        menu_item_id: item.menu_item_id
+                    }));
+                    const details = document.createElement('div');
+                    const itemCode = document.createElement('div');
+                    itemCode.className = 'item-code';
+                    itemCode.textContent = code;
+                    const title = document.createElement('div');
+                    title.className = 'item-name';
+                    title.textContent = item.name;
+                    const amount = document.createElement('div');
+                    amount.className = 'item-price';
+                    amount.textContent = `$${price.toFixed(2)}`;
+                    details.append(itemCode, title);
+                    card.append(details, amount);
+                    cards.append(card);
+                });
             });
             grid.replaceChildren(cards);
         } catch (e) {
