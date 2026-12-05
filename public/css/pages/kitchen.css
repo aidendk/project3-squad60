@@ -47,10 +47,10 @@ body {
     cursor: pointer;
 }
 
-.a11y-controls .home-nav-btn {
+.kds-header .home-nav-btn {
     min-height: 2.5rem;
     padding: 6px 12px;
-    border: 1px solid #c5e0ee;
+    border: 1px solid #ffffff;
     border-radius: 999px;
     background: transparent;
     color: var(--text-inverse);
@@ -59,6 +59,13 @@ body {
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), color 0.15s ease;
+}
+
+.kds-header .home-nav-btn:hover {
+    background: transparent;
+    color: #ffffff;
+    border-color: #ffffff;
+    transform: scale(1.07);
 }
 
 .a11y-controls button:hover,
