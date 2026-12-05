@@ -1,13 +1,13 @@
 :root {
-    --bg: #f7f4ef;
-    --ink: #1c1917;
-    --muted: #5f5852;
-    --card: #fffcf8;
-    --line: #e6e0d8;
-    --brand: #1c1917;
-    --brand-ink: #fffcf8;
-    --rail: #f1ebe3;
-    --sidebar: #fffcf8;
+    --bg: #eef7fc;
+    --ink: #183244;
+    --muted: #587184;
+    --card: #ffffff;
+    --line: #cbdfea;
+    --brand: #397da5;
+    --brand-ink: #ffffff;
+    --rail: #e4f3fa;
+    --sidebar: #f8fcff;
     --focus: #0b57d0;
     --danger: #8d1d1d;
     --ok: #0f6b3c;
@@ -71,7 +71,7 @@ input {
     align-items: stretch;
     gap: 0.55rem;
     padding: 0.55rem 1rem 0.7rem;
-    background: rgba(247, 244, 239, 0.86);
+    background: rgba(238, 247, 252, 0.9);
     color: var(--ink);
     border-bottom: 1px solid var(--line);
     backdrop-filter: blur(16px) saturate(1.4);
@@ -260,7 +260,7 @@ h1 {
     object-fit: cover;
     object-position: center;
     border-radius: 0.7rem;
-    background: #f6f1ea;
+    background: #eaf5fb;
 }
 
 .category-tabs button span {
@@ -348,7 +348,7 @@ h2 {
     display: block;
     flex: 0 0 auto;
     width: 100%;
-    background: #f6f1ea;
+    background: #eaf5fb;
 }
 
 .drink-photo img {
@@ -608,8 +608,8 @@ h2 {
 }
 
 .checkout-btn:disabled {
-    background: #e7ddd2;
-    color: #8d7d6e;
+    background: #dcebf3;
+    color: #587184;
     cursor: not-allowed;
 }
 
@@ -620,7 +620,7 @@ h2 {
     display: grid;
     place-items: center;
     padding: 1.2rem;
-    background: rgba(42, 28, 20, 0.46);
+    background: rgba(24, 50, 68, 0.46);
 }
 
 .checkout-card {
@@ -771,7 +771,7 @@ input[type="text"] {
 }
 
 .loyalty-dialog::backdrop {
-    background: rgba(28, 25, 23, 0.45);
+    background: rgba(24, 50, 68, 0.45);
 }
 
 .loyalty-dialog label {
@@ -1357,7 +1357,7 @@ html.high-contrast .confirm-dialog-actions .secondary-btn {
 }
 
 .topping-dialog::backdrop {
-    background: rgba(28, 25, 23, 0.45);
+    background: rgba(24, 50, 68, 0.45);
 }
 
 .topping-list {

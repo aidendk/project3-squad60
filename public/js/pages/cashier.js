@@ -6,6 +6,17 @@
     } catch (error) {}
     if (!['en', 'es', 'hi'].includes(savedLanguage)) savedLanguage = 'en';
     languageSelect.value = savedLanguage;
+    const languageLabels = {
+        en: ['English', 'Español', 'हिन्दी'],
+        es: ['Inglés', 'Español', 'Hindi'],
+        hi: ['अंग्रेज़ी', 'स्पेनिश', 'हिन्दी']
+    };
+    function labelLanguageOptions(language) {
+        [...languageSelect.options].forEach((option, index) => {
+            option.textContent = languageLabels[language][index];
+        });
+    }
+    labelLanguageOptions(savedLanguage);
     document.cookie = `googtrans=/en/${savedLanguage}; path=/`;
 
     function applyLanguage(targetLang) {
@@ -39,7 +50,10 @@
         waitForGoogleSelect();
     };
 
-    languageSelect.addEventListener('change', () => applyLanguage(languageSelect.value));
+    languageSelect.addEventListener('change', () => {
+        labelLanguageOptions(languageSelect.value);
+        applyLanguage(languageSelect.value);
+    });
 
     const largeTextBtn = document.getElementById('large-text-btn');
     const textStateText = largeTextBtn.querySelector('.text-state-text');

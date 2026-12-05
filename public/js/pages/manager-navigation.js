@@ -1,4 +1,19 @@
 (() => {
+    const largeTextBtn = document.getElementById('large-text-btn');
+    const textStateText = largeTextBtn?.querySelector('.text-state-text');
+    function setLargeText(enabled) {
+        document.documentElement.classList.toggle('large-text', enabled);
+        largeTextBtn?.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        if (textStateText) textStateText.textContent = enabled ? 'On' : 'Off';
+        try { localStorage.setItem('qb_large_text', enabled ? 'large' : 'normal'); } catch (error) {}
+    }
+    try {
+        if (localStorage.getItem('qb_large_text') === 'large') setLargeText(true);
+    } catch (error) {}
+    largeTextBtn?.addEventListener('click', () => {
+        setLargeText(!document.documentElement.classList.contains('large-text'));
+    });
+
     const languageSelect = document.getElementById('manager-language');
     let savedLanguage = 'en';
     try {
@@ -6,6 +21,17 @@
     } catch (error) {}
     if (!['en', 'es', 'hi'].includes(savedLanguage)) savedLanguage = 'en';
     languageSelect.value = savedLanguage;
+    const languageLabels = {
+        en: ['English', 'Español', 'हिन्दी'],
+        es: ['Inglés', 'Español', 'Hindi'],
+        hi: ['अंग्रेज़ी', 'स्पेनिश', 'हिन्दी']
+    };
+    function labelLanguageOptions(language) {
+        [...languageSelect.options].forEach((option, index) => {
+            option.textContent = languageLabels[language][index];
+        });
+    }
+    labelLanguageOptions(savedLanguage);
     document.cookie = `googtrans=/en/${savedLanguage}; path=/`;
 
     function applyLanguage(targetLang) {
@@ -39,7 +65,10 @@
         waitForGoogleSelect();
     };
 
-    languageSelect.addEventListener('change', () => applyLanguage(languageSelect.value));
+    languageSelect.addEventListener('change', () => {
+        labelLanguageOptions(languageSelect.value);
+        applyLanguage(languageSelect.value);
+    });
 
     const panels = [...document.querySelectorAll('[data-manager-panel]')];
     const links = [...document.querySelectorAll('[data-manager-link]')];

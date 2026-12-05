@@ -1,12 +1,12 @@
 :root {
-    --border-subtle: #ede7dc;
-    --text-inverse: #fdfbf7;
-    --brand-dark: #2b180d;
-    --accent-green-hover: #174d2c;
-    --accent-amber: #92400e;
-    --accent-amber-bg: #fffbeb;
-    --accent-amber-border: #fde68a;
-    --focus: #1f6339;
+    --border-subtle: #d9e9f2;
+    --text-inverse: #f8fcff;
+    --brand-dark: #286486;
+    --accent-green-hover: #1e5f7e;
+    --accent-amber: #397da5;
+    --accent-amber-bg: #eaf6fc;
+    --accent-amber-border: #b9dcec;
+    --focus: #397da5;
 }
 
 .promotion-form { margin-top: 20px; padding: 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
@@ -84,11 +84,11 @@ body {
     font-size: 1rem;
     font-weight: 600;
     letter-spacing: -0.01em;
-    color: #d8c8b8;
+    color: #c5e0ee;
 }
 
 .header-divider {
-    color: #7d6555;
+    color: #c5e0ee;
     font-weight: 300;
 }
 
@@ -108,6 +108,25 @@ main {
 
 .header-right { display: flex; align-items: center; gap: 20px; }
 .manager-language-selector { display: flex; align-items: center; }
+.manager-large-text-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-inverse);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.manager-large-text-btn:hover { background: rgba(255, 255, 255, 0.25); border-color: #ffffff; }
+.manager-large-text-btn[aria-pressed="true"] { background: #ffffff; color: var(--brand); border-color: #ffffff; }
+html.large-text { font-size: 112.5%; }
 .manager-language-selector select {
     padding: 4px 4px 4px 0;
     border: none;
@@ -134,6 +153,26 @@ html.high-contrast .manager-language-selector select {
     border: none !important;
     font-weight: 800;
 }
+html.high-contrast .app-header {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-bottom: 2px solid #ffffff !important;
+}
+html.high-contrast .app-header h1,
+html.high-contrast .app-header .brand-name,
+html.high-contrast .app-header .header-divider { color: #ffd700 !important; }
+html.high-contrast .manager-large-text-btn {
+    background: #000000 !important;
+    color: #ffd700 !important;
+    border: 2px solid #ffffff !important;
+    font-weight: 800 !important;
+}
+html.high-contrast .manager-large-text-btn[aria-pressed="true"] {
+    background: #ffd700 !important;
+    color: #000000 !important;
+    border-color: #ffffff !important;
+}
+html.high-contrast .manager-logout { color: #ffd700 !important; }
 #google_translate_element { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .goog-te-banner-frame, .goog-te-balloon-frame, .goog-te-menu-frame, body > .skiptranslate { display: none !important; }
 .manager-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; gap: 32px; }

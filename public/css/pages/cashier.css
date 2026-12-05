@@ -1,20 +1,20 @@
 :root {
-    --bg-main: #f4ece1;
-    --bg-panel: #fffdf9;
-    --bg-card: #fbf7f0;
-    --bg-card-hover: #f3e9db;
-    --border-color: #e3d5c4;
-    --text-main: #24180f;
-    --text-muted: #6b5747;
-    --brand: #4e2c1c;
-    --brand-dark: #3a2014;
-    --accent-amber: #8b5032;
-    --accent-green: #2e6f40;
-    --accent-green-light: #eaf3ec;
-    --accent-blue: #3d6852;
+    --bg-main: #eef7fc;
+    --bg-panel: #ffffff;
+    --bg-card: #f6fbfe;
+    --bg-card-hover: #e5f3fa;
+    --border-color: #cbdfea;
+    --text-main: #183244;
+    --text-muted: #587184;
+    --brand: #397da5;
+    --brand-dark: #286486;
+    --accent-amber: #397da5;
+    --accent-green: #28708f;
+    --accent-green-light: #e4f3fa;
+    --accent-blue: #397da5;
     --danger: #a12828;
     --danger-bg: #fdf2f2;
-    --shadow-sm: 0 2px 8px rgba(62, 36, 18, 0.05);
+    --shadow-sm: 0 2px 8px rgba(30, 91, 125, 0.08);
 }
 
 * { user-select: none; }
@@ -49,12 +49,15 @@ header,
     gap: 10px;
 }
 
-.brand-name {
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: #d8c8b8;
-    white-space: nowrap;
+.brand-title {
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: #fffdf9;
+}
+
+.brand-title span {
+    color: #c5e7f6;
 }
 
 .header-divider {
@@ -84,8 +87,8 @@ html.high-contrast .app-header h1 {
     display: flex;
     align-items: center;
     gap: 20px;
-    font-size: 0.95rem;
-    color: #e4d5c4;
+    font-size: 0.9rem;
+    color: #d7edf8;
 }
 
 .large-text-toggle-btn {
@@ -123,15 +126,15 @@ html.high-contrast .app-header h1 {
 }
 
 .language-selector label {
-    font-size: 0.85rem;
-    color: #cfbfaf;
+    font-size: 0.78rem;
+    color: #d7edf8;
 }
 
 .language-selector select {
-    padding: 4px 4px 4px 0;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
+    padding: 4px 30px 4px 10px;
+    border: 1px solid #9ac9e0;
+    border-radius: 6px;
+    background: #5795b9;
     color: #fffdf9;
     font: inherit;
     font-size: 0.95rem;
@@ -146,8 +149,8 @@ html.high-contrast .app-header h1 {
 }
 
 .language-selector select:hover {
-    color: #ffffff;
-    transform: scale(1.07);
+    background: #4b88ab;
+    border-color: #ffffff;
 }
 
 #google_translate_element {
@@ -195,7 +198,7 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 }
 
 .cashier-user {
-    color: #fffdf9;
+    color: #c5e7f6;
     font-weight: 700;
 }
 
@@ -324,9 +327,24 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     color: var(--text-main);
 }
 
-.mod-btn.active,
-.mod-btn.sugar.active,
-.mod-btn.ice.active,
+.mod-btn.active {
+    background-color: var(--brand);
+    color: #ffffff;
+    border-color: var(--brand);
+}
+
+.mod-btn.sugar.active {
+    background-color: var(--brand-dark);
+    color: #ffffff;
+    border-color: var(--brand-dark);
+}
+
+.mod-btn.ice.active {
+    background-color: var(--accent-green);
+    color: #ffffff;
+    border-color: var(--accent-green);
+}
+
 .mod-btn.size.active {
     background-color: #382013;
     color: #fffdf9;
@@ -394,9 +412,8 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 }
 
 .item-card:hover {
-    background-color: #ffffff;
-    border-color: rgba(56, 32, 19, 0.25);
-    transform: translateY(-1px);
+    background-color: var(--bg-card-hover);
+    border-color: var(--accent-amber);
 }
 
 .item-card:active {
@@ -441,7 +458,7 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #fffdf9;
+    background: #edf7fc;
 }
 
 .ticket-header-title {
@@ -459,11 +476,11 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 .order-tag {
     font-size: 0.78rem;
     font-weight: 700;
-    color: var(--text-muted);
-    background: #f3ece1;
-    border: none;
-    padding: 3px 10px;
-    border-radius: 999px;
+    color: var(--accent-amber);
+    background: #e4f3fa;
+    border: 1px solid var(--border-color);
+    padding: 3px 8px;
+    border-radius: 4px;
 }
 
 .btn-void {
@@ -499,10 +516,8 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     padding: 8px 22px;
     display: flex;
     flex-direction: column;
-    gap: 0;
-    background: #fffdf9;
-    scrollbar-width: thin;
-    scrollbar-color: #d6c8b6 transparent;
+    gap: 8px;
+    background: #f7fbfe;
 }
 
 .ticket-empty {
@@ -533,8 +548,8 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     justify-content: space-between;
     align-items: center;
     gap: 10px;
-    transition: background-color 0.15s ease;
-    box-shadow: none;
+    transition: border-color 0.15s ease;
+    box-shadow: 0 1px 3px rgba(30, 91, 125, 0.06);
 }
 
 .ticket-row:last-child {
@@ -562,11 +577,11 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 }
 
 .tag-mod {
-    background: #f4ece1;
-    padding: 2px 7px;
-    border-radius: 999px;
-    color: var(--text-muted);
-    border: none;
+    background: var(--accent-green-light);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent-green);
+    border: 1px solid #c5e0ee;
     font-weight: 600;
 }
 
@@ -641,9 +656,9 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 
 /* Ticket Footer / Calculations Panel */
 .ticket-footer {
-    border-top: 1px solid #ece3d7;
-    background: #faf6ef;
-    padding: 16px 22px 18px;
+    border-top: 2px solid var(--border-color);
+    background: #edf7fc;
+    padding: 14px 18px;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -713,7 +728,7 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 
 /* Action Buttons */
 .btn-submit-order {
-    background: #1f6339;
+    background: linear-gradient(135deg, #286486 0%, #1f5878 100%);
     color: #ffffff;
     border: none;
     padding: 14px 18px;
@@ -724,8 +739,8 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 2px 8px rgba(31, 99, 57, 0.22);
-    transition: background-color 0.15s ease, transform 0.15s ease;
+    box-shadow: 0 4px 12px rgba(30, 91, 125, 0.22);
+    transition: all 0.15s ease;
 }
 
 .btn-submit-order:hover {
@@ -738,8 +753,8 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 }
 
 .btn-submit-order:disabled {
-    background: #dfd7cb;
-    color: #8c7e6c;
+    background: #dcebf3;
+    color: #587184;
     box-shadow: none;
     cursor: not-allowed;
     transform: none;
@@ -817,14 +832,14 @@ html.high-contrast .btn-submit-order:not(:disabled) {
     position: fixed;
     bottom: 24px;
     right: 24px;
-    background: #2e6f40;
+    background: #286486;
     color: #ffffff;
-    border: 1px solid #20502e;
+    border: 1px solid #1f5878;
     padding: 12px 20px;
     border-radius: 8px;
     font-weight: 700;
     display: none;
-    box-shadow: 0 6px 20px rgba(46, 111, 64, 0.3);
+    box-shadow: 0 6px 20px rgba(30, 91, 125, 0.24);
     z-index: 1000;
     animation: fadeIn 0.2s ease;
 }
@@ -850,7 +865,7 @@ html.high-contrast .btn-submit-order:not(:disabled) {
     flex: 1;
     min-height: 0;
     display: flex;
-    background: #fdfaf6;
+    background: #f7fbfe;
 }
 
 .topping-panel[hidden] {
@@ -1091,8 +1106,8 @@ html.high-contrast .btn-submit-order:not(:disabled) {
 }
 
 .topping-add:disabled {
-    background: #d4c8b8;
-    color: #8c7e6c;
+    background: #dcebf3;
+    color: #587184;
     cursor: not-allowed;
 }
 
@@ -1160,3 +1175,100 @@ html.high-contrast .topping-section-label {
 .toast-banner[data-status="success"] { background: #065f46; border-color: #10b981; }
 .toast-banner[data-status="warning"] { background: #854d0e; border-color: #f59e0b; }
 .toast-banner.is-visible { display: block; }
+
+html.high-contrast {
+    --bg-main: #000000 !important;
+    --bg-panel: #000000 !important;
+    --bg-card: #000000 !important;
+    --bg-card-hover: #141414 !important;
+    --border-color: #ffffff !important;
+    --text-main: #ffffff !important;
+    --text-muted: #ffffff !important;
+    --brand: #ffd700 !important;
+    --brand-dark: #ffd700 !important;
+    --accent-amber: #ffd700 !important;
+    --accent-green: #ffd700 !important;
+    --accent-green-light: #000000 !important;
+    --accent-blue: #ffd700 !important;
+    --danger: #ff6b6b !important;
+    --danger-bg: #220000 !important;
+}
+
+html.high-contrast header,
+html.high-contrast .ticket-panel,
+html.high-contrast .ticket-header,
+html.high-contrast .ticket-items-container,
+html.high-contrast .ticket-footer,
+html.high-contrast .topping-panel {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-color: #ffffff !important;
+}
+
+html.high-contrast .category-btn,
+html.high-contrast .mod-btn,
+html.high-contrast .item-card,
+html.high-contrast .ticket-row,
+html.high-contrast .btn-payment,
+html.high-contrast .btn-reset-mods {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border: 2px solid #ffffff !important;
+}
+
+html.high-contrast .category-btn.active,
+html.high-contrast .mod-btn.active,
+html.high-contrast .btn-payment.active,
+html.high-contrast .btn-submit-order:not(:disabled) {
+    background: #ffd700 !important;
+    color: #000000 !important;
+    border: 2px solid #ffffff !important;
+    font-weight: 800 !important;
+}
+
+html.high-contrast .item-code,
+html.high-contrast .item-price,
+html.high-contrast .ticket-header h2,
+html.high-contrast .calc-row.total-row,
+html.high-contrast .calc-row.total-row .total-amount {
+    color: #ffd700 !important;
+}
+
+html.high-contrast .btn-submit-order:disabled,
+html.high-contrast .topping-add:disabled {
+    background: #222222 !important;
+    color: #ffffff !important;
+    border: 2px solid #ffffff !important;
+    opacity: 1;
+}
+
+html.high-contrast .btn-void,
+html.high-contrast .btn-void:disabled {
+    background: #000000 !important;
+    color: #ffd700 !important;
+    border: 2px solid #ffffff !important;
+    opacity: 1;
+}
+html.high-contrast .btn-void:hover:not(:disabled) {
+    background: #ffd700 !important;
+    color: #000000 !important;
+    border-color: #ffffff !important;
+}
+html.high-contrast .brand-title span,
+html.high-contrast .cashier-user,
+html.high-contrast .header-right { color: #ffffff !important; }
+html.high-contrast .order-tag {
+    background: #000000 !important;
+    color: #ffd700 !important;
+    border: 2px solid #ffffff !important;
+}
+html.high-contrast .category-btn.active,
+html.high-contrast .mod-btn.active {
+    text-decoration: none !important;
+}
+html.high-contrast .category-btn.active::before {
+    content: none !important;
+}
+html.high-contrast .mod-btn.active::before {
+    content: none !important;
+}

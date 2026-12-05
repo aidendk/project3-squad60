@@ -9,15 +9,15 @@
 :root[data-page="login"],
 :root[data-page="manager"],
 :root[data-page="kitchen"] {
-    --bg-canvas: #f6f3ed;
+    --bg-canvas: #eef7fc;
     --bg-card: #ffffff;
-    --bg-surface-subtle: #fbf9f5;
-    --border: #dfd7cb;
-    --text-main: #231810;
-    --text-muted: #6e6053;
-    --brand: #382013;
-    --accent-green: #1f6339;
-    --accent-green-bg: #eaf3ec;
+    --bg-surface-subtle: #f5fbff;
+    --border: #cbdfea;
+    --text-main: #183244;
+    --text-muted: #587184;
+    --brand: #397da5;
+    --accent-green: #28708f;
+    --accent-green-bg: #e4f3fa;
     --danger: #991b1b;
     --danger-bg: #fee2e2;
 }
@@ -34,7 +34,7 @@
 
 /* Distinct 3px solid Keyboard Focus Ring */
 *:focus-visible {
-    outline: 3px solid var(--focus, #382013) !important;
+    outline: 3px solid var(--focus, #397da5) !important;
     outline-offset: 2px !important;
 }
 
