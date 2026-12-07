@@ -410,9 +410,6 @@
             card.dataset.category = drink.category;
             const picked = isWeatherPick(drink);
             card.classList.toggle('is-weather-pick', picked);
-            card.setAttribute('aria-label', picked
-                ? `Customize ${drink.name}, ${formatMoney(drink.price)}, ${weatherPick.badge}`
-                : `Customize ${drink.name}, ${formatMoney(drink.price)}`);
 
             const photo = document.createElement('span');
             photo.className = 'drink-photo';
@@ -443,7 +440,6 @@
                 badge.textContent = best ? `Save ${formatMoney(pricing.discount)}` : 'Buy 1, get 1 free';
                 badge.title = eligible.map(promotion => `${promotion.title}: ${promotionLabel(promotion)}`).join('; ');
                 copy.append(badge);
-                card.setAttribute('aria-label', `${card.getAttribute('aria-label')}. ${badge.textContent}. ${badge.title}`);
             }
             if (picked) {
                 const badge = document.createElement('span');

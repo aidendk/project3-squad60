@@ -26,7 +26,7 @@
         <p id="points-label" class="points-label" hidden>Current points: <span id="current-points">0</span></p>
         <div class="a11y-controls">
             <button type="button" id="chat-open" aria-haspopup="dialog" aria-controls="drink-chat" aria-expanded="false">Ask about drinks</button>
-            <a href="/" aria-label="Return to Home">Home</a>
+            <a href="/">Home</a>
             <button type="button" id="large-text-btn" aria-pressed="false">Large text</button>
             <button type="button" id="contrast-btn" aria-pressed="false">High contrast</button>
             <div class="language-selector">
@@ -38,7 +38,7 @@
             </div>
         </div>
         </div>
-        <aside id="weather-widget" class="weather-banner" aria-live="polite">
+        <div id="weather-widget" class="weather-banner" aria-live="polite">
             <div class="weather-temp-badge">
                 <span id="weather-emoji" aria-hidden="true">☀️</span>
                 <img id="weather-icon" alt="" width="28" height="28" hidden>
@@ -48,15 +48,15 @@
             <p id="weather-banner-text"></p>
             <p id="weather-recommendation">Loading weather…</p>
             <a class="weather-credit" href="https://www.weatherapi.com/" target="_blank" rel="noopener noreferrer">WeatherAPI.com</a>
-        </aside>
-        <aside id="deals-banner" class="deals-banner" aria-live="polite">
+        </div>
+        <div id="deals-banner" class="deals-banner" aria-live="polite">
             <strong>Today's deals</strong><p id="deals-message">Checking deals…</p>
             <small>Applied automatically.</small>
-        </aside>
+        </div>
     </header>
 
-    <div class="kiosk-shell">
-        <nav class="category-tabs" role="tablist" aria-label="Drink categories">
+    <main class="kiosk-shell">
+        <div class="category-tabs" role="tablist" aria-label="Drink categories">
             <button type="button" role="tab" id="tab-milk" data-category="Milk Tea" aria-selected="true" aria-controls="menu-grid">
                 <img src="/images/menu/classic-milk-tea.svg" alt="">
                 <span>Milk Tea</span>
@@ -69,7 +69,7 @@
                 <img src="/images/menu/matcha-latte.svg" alt="">
                 <span>Specialty</span>
             </button>
-        </nav>
+        </div>
 
         <section class="menu-panel" aria-labelledby="menu-heading">
             <div class="menu-intro">
@@ -79,7 +79,7 @@
             <div id="menu-grid" class="menu-grid" role="tabpanel" aria-labelledby="tab-milk"></div>
         </section>
 
-        <aside class="bag" aria-labelledby="cart-heading">
+        <section class="bag" aria-labelledby="cart-heading">
             <div id="order-view" class="order-view">
                 <div class="bag-head">
                     <h2 id="cart-heading">Your order</h2>
@@ -119,13 +119,13 @@
                         <span id="checkout-label">Add a drink</span>
                         <span id="checkout-total" hidden>$0.00</span>
                     </button>
-                    <button type="button" class="clear-cart-btn" id="clear-cart-btn" disabled aria-label="Clear all items from your order">
+                    <button type="button" class="clear-cart-btn" id="clear-cart-btn" disabled>
                         Clear order
                     </button>
                 </div>
             </div>
-        </aside>
-    </div>
+        </section>
+    </main>
 
     <div id="checkout-sheet" class="checkout-sheet" hidden>
         <div class="checkout-card" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
@@ -251,7 +251,7 @@
     <script src="/js/components/chat-markdown.js"></script>
     <script src="/js/components/kiosk-chat.js"></script>
     <script src="/js/pages/kiosk.js"></script>
-    <div id="google_translate_element" aria-hidden="true"></div>
+    <div id="google_translate_element" inert></div>
     <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 </html>
