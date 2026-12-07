@@ -27,7 +27,7 @@
             <h1>Manager Dashboard</h1>
         </div>
         <div class="header-right">
-            <a href="/" class="home-nav-btn" aria-label="Return to Home">Home</a>
+            <a href="/" class="home-nav-btn">Home</a>
             <div class="manager-language-selector">
                 <select id="manager-language" class="notranslate" translate="no" aria-label="Manager dashboard language">
                     <option value="en" class="notranslate" translate="no">English</option>
@@ -35,10 +35,10 @@
                     <option value="hi" class="notranslate" translate="no">हिन्दी</option>
                 </select>
             </div>
-            <button type="button" id="contrast-toggle-btn" class="contrast-toggle-btn" aria-pressed="false" aria-label="Toggle High Contrast Mode">
+            <button type="button" id="contrast-toggle-btn" class="contrast-toggle-btn" aria-pressed="false">
                 Contrast: <strong class="contrast-state-text">Off</strong>
             </button>
-            <button type="button" id="large-text-btn" class="manager-large-text-btn" aria-pressed="false" aria-label="Toggle Large Text Mode">
+            <button type="button" id="large-text-btn" class="manager-large-text-btn" aria-pressed="false">
                 Large Text: <strong class="text-state-text">Off</strong>
             </button>
             <a href="/logout?next=/manager" class="manager-logout">Sign out</a>
@@ -82,6 +82,6 @@
             <%- include('partials/manager/promotions') %>
         </div>
     </main>
-    <div id="google_translate_element" aria-hidden="true"></div>
+    <div id="google_translate_element" inert></div>
 </body>
 </html>

@@ -261,6 +261,7 @@ html.high-contrast .last-updated {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+    visibility: hidden;
 }
 
 .goog-te-banner-frame,

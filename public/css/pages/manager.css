@@ -172,7 +172,7 @@ html.high-contrast .manager-large-text-btn[aria-pressed="true"] {
     border-color: #ffffff !important;
 }
 html.high-contrast .manager-logout { color: #ffd700 !important; }
-#google_translate_element { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#google_translate_element { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); visibility: hidden; }
 .goog-te-banner-frame, .goog-te-balloon-frame, .goog-te-menu-frame, body > .skiptranslate { display: none !important; }
 .manager-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; gap: 32px; }
 .manager-sidebar { position: sticky; top: 28px; }
