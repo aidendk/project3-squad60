@@ -3,7 +3,9 @@
     // Saved categories take priority. Legacy rows keep their name-based grouping.
     const toppings = new Set([
         'tapioca pearls', 'mango popping boba', 'grass jelly', 'aloe vera',
-        'egg pudding', 'red bean', 'lychee jelly', 'cheese foam'
+        'egg pudding', 'red bean', 'lychee jelly', 'cheese foam',
+        'boba pearls', 'crystal boba', 'coffee jelly', 'ice cream',
+        'honey jelly', 'creama', 'strawberry popping boba'
     ]);
     function categoryFor(name, category) {
         if (categories.includes(category)) return category;
