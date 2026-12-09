@@ -16,6 +16,15 @@
             : `${formatMoney(promotion.discount_value)} off each drink`;
     }
 
+    // The free drinks are the cheaper configurations, including size and toppings.
+    function bogoDiscountCents(item, quantity, baseUnit) {
+        const units = Array.isArray(item.units) && item.units.length === quantity
+            ? item.units
+            : Array.from({ length: quantity }, () => baseUnit);
+        const freeCount = Math.floor(quantity / 2);
+        return [...units].sort((a, b) => a - b).slice(0, freeCount).reduce((sum, cents) => sum + cents, 0);
+    }
+
     // One best offer per menu item; ties resolve by ID. Money is allocated in cents.
     // BOGO pairs identical menu items, including quantities merged by the server.
     function applyPromotions(items, promotions) {
@@ -34,8 +43,8 @@
                 let amount = 0;
                 if (promotion.promo_type === 'PERCENT') amount = Math.round(unit * Number(promotion.discount_value) / 100) * quantity;
                 if (promotion.promo_type === 'FLAT') amount = Math.round(Number(promotion.discount_value) * 100) * quantity;
-                if (promotion.promo_type === 'BOGO') amount = Math.floor(quantity / 2) * unit;
-                amount = Math.max(0, Math.min(unit * quantity, amount));
+                if (promotion.promo_type === 'BOGO') amount = bogoDiscountCents(item, quantity, unit);
+                if (promotion.promo_type !== 'BOGO') amount = Math.max(0, Math.min(unit * quantity, amount));
                 if (amount > savings) { best = promotion; savings = amount; }
             }
             if (best) {

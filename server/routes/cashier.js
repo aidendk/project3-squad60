@@ -1,15 +1,72 @@
 const express = require('express');
 const { deductRecipeInventory } = require('../services/menu');
-const { deductToppingInventory } = require('../services/kiosk-orders');
+const { deductToppingInventory, applyLoyaltyPoints } = require('../services/kiosk-orders');
 const { requireCashier } = require('../auth');
 const { toppingSql, parseToppingIds } = require('./kiosk-orders');
 const { parseDrinkOptions, customizationNotes } = require('../../public/js/shared/drink-options');
 const { buildToppingCatalog, inventoryDemand } = require('../../public/js/shared/toppings');
+const { applyReward, pointsEarned } = require('../../public/js/shared/rewards');
+const { TAX_RATE, roundMoney } = require('../../public/js/shared/money');
+const { listPromotions } = require('../services/promotions');
+const { applyPromotions } = require('../../public/js/shared/promotions');
 
-function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
+// Same deal math as the kiosk: one best offer per drink, then size and toppings.
+function priceCashierDeals(items, menuById, promotions) {
+    if (!promotions.length) return { priced: false, full: 0, discount: 0, discounts: [] };
+    const pricedById = new Map();
+    const pricedItems = [];
+    let fullCents = 0;
+    for (const item of items) {
+        const menu = menuById.get(item.menu_item_id);
+        const price = Number(menu?.price);
+        if (!Number.isFinite(price)) return { priced: false, full: 0, discount: 0, discounts: [] };
+        const options = parseDrinkOptions(item);
+        const toppingCents = item.toppings.reduce((sum, topping) => sum + Math.round(Number(topping.price) * 100), 0);
+        const configured = Math.round(price * 100) + (options ? options.extraCents : 0) + toppingCents;
+        const quantity = item.quantity;
+        fullCents += configured * quantity;
+        let priced = pricedById.get(item.menu_item_id);
+        if (!priced) {
+            priced = {
+                menu_item_id: item.menu_item_id,
+                name: menu.name,
+                category: menu.category,
+                price,
+                quantity: 0,
+                units: []
+            };
+            pricedById.set(item.menu_item_id, priced);
+            pricedItems.push(priced);
+        }
+        priced.quantity += quantity;
+        for (let count = 0; count < quantity; count += 1) priced.units.push(configured);
+    }
+    const promotionPricing = applyPromotions(pricedItems, promotions);
+    return {
+        priced: true,
+        full: fullCents / 100,
+        discount: promotionPricing.discount,
+        discounts: promotionPricing.discounts
+    };
+}
+
+function createCashierRouter({ pool, menuSchemaReady = Promise.resolve(), promotionsSchemaReady = Promise.resolve() }) {
     const router = express.Router();
     router.post('/api/cashier/order', requireCashier, async (req, res) => {
-        const { cashier_id, payment_method, items, subtotal, tax, total } = req.body;
+        const { cashier_id, payment_method, items, subtotal, tax, total, reward_id } = req.body;
+        const rawCustomerId = req.body.customer_id;
+        const customerId = rawCustomerId == null || rawCustomerId === '' ? null : Number(rawCustomerId);
+        const rewardId = reward_id == null || reward_id === '' ? null : reward_id;
+
+        if (customerId != null && (!Number.isInteger(customerId) || customerId <= 0)) {
+            return res.status(400).json({ error: 'customer_id must be a loyalty account' });
+        }
+        if (rewardId != null && (typeof rewardId !== 'string' || !applyReward(0, rewardId))) {
+            return res.status(400).json({ error: 'Unknown reward' });
+        }
+        if (rewardId && !customerId) {
+            return res.status(400).json({ error: 'A reward requires a rewards phone number' });
+        }
 
         if (!items || !Array.isArray(items) || items.length === 0) {
             return res.status(400).json({ error: 'Order must contain at least one item.' });
@@ -19,7 +76,13 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
             return res.status(400).json({ error: 'Order must contain a valid total.' });
         }
 
+        const customerName = typeof req.body.customer_name === 'string' ? req.body.customer_name.trim() : '';
+        if (!customerName || customerName.length > 80) {
+            return res.status(400).json({ error: 'Enter a customer name.' });
+        }
+
         let catalogById;
+        let activePromotions = [];
         try {
             await menuSchemaReady;
             const toppingResult = await pool.query({ text: toppingSql, query_timeout: 5000 });
@@ -27,6 +90,13 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
         } catch (err) {
             console.error('Error loading cashier toppings', err);
             return res.status(500).json({ error: 'Unable to load toppings' });
+        }
+        try {
+            await promotionsSchemaReady;
+            activePromotions = await listPromotions(pool, { activeOnly: true });
+        } catch (err) {
+            console.error('Error loading cashier deals', err);
+            return res.status(503).json({ error: 'Deals could not be checked. Please try again.' });
         }
 
         const ordered = [];
@@ -60,14 +130,14 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
             // 1. Insert master order row matching the real orders table schema
             const orderResult = await client.query({
                 text: `INSERT INTO orders (
-                    order_id, employee_id, order_timestamp, total_price, tax, tip, payment_method, status, source
+                    order_id, employee_id, order_timestamp, total_price, tax, tip, payment_method, status, source, customer_name
                 )
                 VALUES (
                     (SELECT COALESCE(MAX(order_id), 0) + 1 FROM orders),
-                    $1, (NOW() AT TIME ZONE 'UTC'), $2, $3, 0, $4, 'pending', 'Cashier'
+                    $1, (NOW() AT TIME ZONE 'UTC'), $2, $3, 0, $4, 'pending', 'Cashier', $5
                 )
                 RETURNING order_id, total_price, order_timestamp`,
-                values: [1, parseFloat(total) || 0, parseFloat(tax) || 0, payment_method || 'Card'],
+                values: [1, parseFloat(total) || 0, parseFloat(tax) || 0, payment_method || 'Card', customerName],
                 query_timeout: 5000
             });
 
@@ -75,7 +145,7 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
 
             // 2. Fetch menu items to map item names or menu_item_ids
             const menuResult = await client.query({
-                text: 'SELECT menu_item_id, LOWER(name) AS lower_name, name, price FROM menu_item WHERE deleted_at IS NULL',
+                text: 'SELECT menu_item_id, LOWER(name) AS lower_name, name, price, category FROM menu_item WHERE deleted_at IS NULL',
                 query_timeout: 5000
             });
             const menuRows = menuResult.rows;
@@ -204,6 +274,43 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
                 );
             }
 
+            const menuById = new Map(menuRows.map((row) => [row.menu_item_id, row]));
+            const deals = priceCashierDeals(resolvedItems, menuById, activePromotions);
+            const clientSubtotal = roundMoney(parseFloat(subtotal) || 0);
+            const dealMismatch = Object.assign(
+                new Error('Prices or deals changed. Review the ticket and send the order again.'),
+                { statusCode: 409, activePromotions }
+            );
+            if (activePromotions.length && !deals.priced) throw dealMismatch;
+            if (deals.priced && clientSubtotal !== roundMoney(deals.full)) throw dealMismatch;
+            const pricedSubtotal = deals.priced ? roundMoney(deals.full) : clientSubtotal;
+            const applied = applyReward(roundMoney(pricedSubtotal - deals.discount), rewardId);
+            const discounted = roundMoney(pricedSubtotal - deals.discount - applied.discount);
+            const expectedTax = roundMoney(discounted * TAX_RATE);
+            const expectedTotal = roundMoney(discounted + expectedTax);
+            if (roundMoney(parseFloat(tax) || 0) !== expectedTax || roundMoney(parseFloat(total) || 0) !== expectedTotal) {
+                throw dealMismatch;
+            }
+            if (deals.priced) {
+                await client.query({
+                    text: `UPDATE orders SET total_price = $1, tax = $2, promotion_discount = $3, promotion_details = $4::jsonb
+                        WHERE order_id = $5`,
+                    values: [expectedTotal, expectedTax, deals.discount, JSON.stringify(deals.discounts), newOrderId],
+                    query_timeout: 5000
+                });
+            }
+
+            let loyalty = null;
+            if (customerId) {
+                loyalty = await applyLoyaltyPoints(client, {
+                    customerId,
+                    orderId: newOrderId,
+                    pointsSpent: applied.points,
+                    pointsEarned: pointsEarned(pricedSubtotal),
+                    rewardReason: applied.label ? `Redeemed ${applied.label}` : ''
+                });
+            }
+
             // Commit Transaction (Atomically commits master order, line items, and inventory deductions)
             await client.query('COMMIT');
 
@@ -214,7 +321,8 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
                 order_id: newOrderId,
                 message: `Order #${newOrderId} placed successfully and inventory updated!`,
                 low_stock_alerts: lowStockCheck.rows,
-                order: orderResult.rows[0]
+                order: orderResult.rows[0],
+                ...(loyalty ? { points_earned: loyalty.points_earned, points_remaining: loyalty.points_remaining } : {})
             });
 
         } catch (txErr) {
@@ -225,10 +333,15 @@ function createCashierRouter({ pool, menuSchemaReady = Promise.resolve() }) {
                 console.error('Error during ROLLBACK:', rbErr);
             }
 
-            const outOfStock = txErr.statusCode === 409;
-            res.status(outOfStock ? 409 : 500).json({
-                error: outOfStock ? txErr.message : 'Failed to process order transaction.',
-                details: outOfStock ? undefined : txErr.message
+            if (txErr.statusCode === 400 || txErr.statusCode === 404 || txErr.statusCode === 409) {
+                return res.status(txErr.statusCode).json({
+                    error: txErr.message,
+                    ...(txErr.activePromotions ? { active_promotions: txErr.activePromotions } : {})
+                });
+            }
+            res.status(500).json({
+                error: 'Failed to process order transaction.',
+                details: txErr.message
             });
         } finally {
             if (client) {

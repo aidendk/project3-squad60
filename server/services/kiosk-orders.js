@@ -39,7 +39,50 @@ async function deductDrinkInventory(client, items, toppingNeeds) {
     await deductToppingInventory(client, toppingNeeds);
 }
 
-async function insertKioskOrder(pool, { items, totalPrice, tax, customerId, pointsSpent = 0, pointsEarned = 0, rewardReason = '', promotionDiscount = 0, promotionDetails = [], toppingNeeds = [] }) {
+async function applyLoyaltyPoints(client, { customerId, orderId, pointsSpent = 0, pointsEarned = 0, rewardReason = '' }) {
+    const locked = await client.query({
+        text: `SELECT points_balance
+            FROM loyalty_customers
+            WHERE customer_id = $1
+            FOR UPDATE`,
+        values: [customerId],
+        query_timeout: 5000
+    });
+    if (locked.rowCount !== 1) {
+        throw Object.assign(new Error('That phone number was not found.'), { statusCode: 404 });
+    }
+    const balance = Number(locked.rows[0].points_balance);
+    if (balance < pointsSpent) {
+        throw Object.assign(new Error('Not enough points for that reward'), { statusCode: 409 });
+    }
+    const pointsRemaining = balance - pointsSpent + pointsEarned;
+    await client.query({
+        text: `UPDATE loyalty_customers
+            SET points_balance = $1
+            WHERE customer_id = $2`,
+        values: [pointsRemaining, customerId],
+        query_timeout: 5000
+    });
+    if (pointsSpent > 0) {
+        await client.query({
+            text: `INSERT INTO loyalty_transactions (customer_id, order_id, points_delta, reason)
+                VALUES ($1, $2, $3, $4)`,
+            values: [customerId, orderId, -pointsSpent, rewardReason],
+            query_timeout: 5000
+        });
+    }
+    if (pointsEarned > 0) {
+        await client.query({
+            text: `INSERT INTO loyalty_transactions (customer_id, order_id, points_delta, reason)
+                VALUES ($1, $2, $3, 'Order Earned')`,
+            values: [customerId, orderId, pointsEarned],
+            query_timeout: 5000
+        });
+    }
+    return { points_remaining: pointsRemaining, points_earned: pointsEarned };
+}
+
+async function insertKioskOrder(pool, { items, totalPrice, tax, customerName, customerId, pointsSpent = 0, pointsEarned = 0, rewardReason = '', promotionDiscount = 0, promotionDetails = [], toppingNeeds = [] }) {
     for (let attempt = 1; attempt <= 5; attempt++) {
         const client = await pool.connect();
         try {
@@ -47,14 +90,14 @@ async function insertKioskOrder(pool, { items, totalPrice, tax, customerId, poin
             const orderResult = await client.query({
                 text: `INSERT INTO orders (
                     order_id, employee_id, order_timestamp, total_price, tax, tip, payment_method,
-                    promotion_discount, promotion_details
+                    promotion_discount, promotion_details, source, customer_name
                 )
                 VALUES (
                     (SELECT COALESCE(MAX(order_id), 0) + 1 FROM orders),
-                    $1, (NOW() AT TIME ZONE 'UTC'), $2, $3, 0, $4, $5, $6::jsonb
+                    $1, (NOW() AT TIME ZONE 'UTC'), $2, $3, 0, $4, $5, $6::jsonb, 'Kiosk', $7
                 )
                 RETURNING order_id`,
-                values: [KIOSK_EMPLOYEE_ID, totalPrice, tax, KIOSK_PAYMENT_METHOD, promotionDiscount, JSON.stringify(promotionDetails)],
+                values: [KIOSK_EMPLOYEE_ID, totalPrice, tax, KIOSK_PAYMENT_METHOD, promotionDiscount, JSON.stringify(promotionDetails), customerName],
                 query_timeout: 5000
             });
             const orderId = orderResult.rows[0].order_id;
@@ -77,54 +120,15 @@ async function insertKioskOrder(pool, { items, totalPrice, tax, customerId, poin
             }
 
             await deductDrinkInventory(client, items, toppingNeeds);
-            let pointsRemaining = null;
-            if (customerId) {
-                const locked = await client.query({
-                    text: `SELECT points_balance
-                        FROM loyalty_customers
-                        WHERE customer_id = $1
-                        FOR UPDATE`,
-                    values: [customerId],
-                    query_timeout: 5000
-                });
-                if (locked.rowCount !== 1) {
-                    const missing = new Error('That phone number was not found.');
-                    missing.statusCode = 404;
-                    throw missing;
-                }
-                const balance = Number(locked.rows[0].points_balance);
-                if (balance < pointsSpent) {
-                    const short = new Error('Not enough points for that reward');
-                    short.statusCode = 409;
-                    throw short;
-                }
-                pointsRemaining = balance - pointsSpent + pointsEarned;
-                await client.query({
-                    text: `UPDATE loyalty_customers
-                        SET points_balance = $1
-                        WHERE customer_id = $2`,
-                    values: [pointsRemaining, customerId],
-                    query_timeout: 5000
-                });
-                if (pointsSpent > 0) {
-                    await client.query({
-                        text: `INSERT INTO loyalty_transactions (customer_id, order_id, points_delta, reason)
-                            VALUES ($1, $2, $3, $4)`,
-                        values: [customerId, orderId, -pointsSpent, rewardReason],
-                        query_timeout: 5000
-                    });
-                }
-                if (pointsEarned > 0) {
-                    await client.query({
-                        text: `INSERT INTO loyalty_transactions (customer_id, order_id, points_delta, reason)
-                            VALUES ($1, $2, $3, 'Order Earned')`,
-                        values: [customerId, orderId, pointsEarned],
-                        query_timeout: 5000
-                    });
-                }
-            }
+            const loyalty = customerId
+                ? await applyLoyaltyPoints(client, { customerId, orderId, pointsSpent, pointsEarned, rewardReason })
+                : null;
             await client.query('COMMIT');
-            return { order_id: orderId, points_remaining: pointsRemaining, points_earned: customerId ? pointsEarned : 0 };
+            return {
+                order_id: orderId,
+                points_remaining: loyalty ? loyalty.points_remaining : null,
+                points_earned: loyalty ? loyalty.points_earned : 0
+            };
         } catch (err) {
             try {
                 await client.query('ROLLBACK');
@@ -143,4 +147,4 @@ async function insertKioskOrder(pool, { items, totalPrice, tax, customerId, poin
     throw new Error('Unable to allocate an order id');
 }
 
-module.exports = { insertKioskOrder, deductToppingInventory };
+module.exports = { insertKioskOrder, deductToppingInventory, applyLoyaltyPoints };

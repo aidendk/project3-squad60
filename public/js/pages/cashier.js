@@ -97,12 +97,27 @@
 
     // Active Ticket State (Task 3)
     let ticketItems = [];
-    let orderNumber = 101;
+    const orderTag = document.getElementById('orderTag');
+    const startingOrder = Number(orderTag.dataset.nextOrder);
+    let orderNumber = Number.isInteger(startingOrder) && startingOrder > 0 ? startingOrder : null;
+
+    function showOrderNumber(number) {
+        orderNumber = Number.isInteger(number) && number > 0 ? number : null;
+        orderTag.textContent = orderNumber ? `Order #${orderNumber}` : 'New order';
+    }
     let selectedPayment = 'Card';
     let toppingCatalog = [];
     let selectedToppingIds = new Set();
     let pendingDrink = null;
-    const { TAX_RATE, formatMoney } = globalThis.shopMoney; // 8.25% Texas State Tax
+    const { TAX_RATE, formatMoney, roundMoney } = globalThis.shopMoney; // 8.25% Texas State Tax
+    let loyaltyCustomer = null;
+    let selectedRewardId = null;
+    let activePromotions = [];
+    let dealsReady = false;
+    let dealsChecked = false;
+    const { applyPromotions, matchesPromotion, promotionLabel } = globalThis.shopPromotions;
+    const dealsBanner = document.getElementById('deals-banner');
+    const dealsMessage = document.getElementById('deals-message');
 
     // Modifier controls
     function setSweetness(level, btn) {
@@ -187,6 +202,7 @@
                 id: Date.now() + Math.random(),
                 code: drink.code,
                 name: drink.name,
+                category: drink.category,
                 menu_item_id: drink.menu_item_id,
                 size: activeModifiers.size,
                 sweetness: activeModifiers.sweetness,
@@ -199,6 +215,8 @@
         }
 
         renderTicket();
+        document.querySelector('#ticketContainer .ticket-row:last-child')?.scrollIntoView({ block: 'nearest' });
+        resetModifiers();
     }
 
     // Adjust quantity in ticket
@@ -248,20 +266,18 @@
             `;
             btnVoid.disabled = true;
             btnSubmit.disabled = true;
-            updateTotals(0, 0, 0);
+            updateTotals();
             return;
         }
 
         btnVoid.disabled = false;
-        btnSubmit.disabled = false;
+        btnSubmit.disabled = !dealsReady;
 
         let html = '';
-        let subtotal = 0;
 
         ticketItems.forEach((item, index) => {
             const unitPrice = lineUnitPrice(item);
             const itemTotal = unitPrice * item.quantity;
-            subtotal += itemTotal;
             const nextLines = ticketItems.map((line, lineIndex) => ({
                 quantity: lineIndex === index ? line.quantity + 1 : line.quantity,
                 toppings: line.toppings
@@ -294,25 +310,94 @@
         });
 
         container.innerHTML = html;
+        updateTotals();
+    }
 
-        // Calculations
-        const tax = subtotal * TAX_RATE;
-        const total = subtotal + tax;
+    function promotionQuote() {
+        const drinks = new Map();
+        for (const item of ticketItems) {
+            const unitCents = Math.round(lineUnitPrice(item) * 100);
+            const key = item.menu_item_id || item.name;
+            const existing = drinks.get(key);
+            if (existing) {
+                existing.quantity += item.quantity;
+                for (let count = 0; count < item.quantity; count += 1) existing.units.push(unitCents);
+            } else {
+                drinks.set(key, {
+                    menu_item_id: item.menu_item_id,
+                    name: item.name,
+                    price: item.basePrice,
+                    category: item.category,
+                    quantity: item.quantity,
+                    units: Array.from({ length: item.quantity }, () => unitCents)
+                });
+            }
+        }
+        return applyPromotions([...drinks.values()], activePromotions);
+    }
 
-        updateTotals(subtotal, tax, total);
+    function ticketTotals() {
+        const subtotal = roundMoney(ticketItems.reduce((sum, item) => sum + lineUnitPrice(item) * item.quantity, 0));
+        const promotions = promotionQuote();
+        const rewardBase = roundMoney(subtotal - promotions.discount);
+        const applied = loyaltyCustomer && selectedRewardId
+            ? kioskRewards.applyReward(rewardBase, selectedRewardId)
+            : { discount: 0, points: 0, label: '' };
+        const discount = applied ? applied.discount : 0;
+        const discounted = roundMoney(rewardBase - discount);
+        const tax = roundMoney(discounted * TAX_RATE);
+        return {
+            subtotal,
+            promotions: promotions.discounts,
+            promotionDiscount: promotions.discount,
+            discount,
+            tax,
+            total: roundMoney(discounted + tax),
+            points: applied ? applied.points : 0,
+            label: applied ? applied.label : ''
+        };
     }
 
     // Update total labels in DOM
-    function updateTotals(subtotal, tax, total) {
-        document.getElementById('labelSubtotal').textContent = `$${subtotal.toFixed(2)}`;
-        document.getElementById('labelTax').textContent = `$${tax.toFixed(2)}`;
-        document.getElementById('labelTotal').textContent = `$${total.toFixed(2)}`;
-        document.getElementById('btnSubmitTotal').textContent = `$${total.toFixed(2)}`;
+    function updateTotals() {
+        const totals = ticketTotals();
+        document.getElementById('labelSubtotal').textContent = formatMoney(totals.subtotal);
+        document.getElementById('labelTax').textContent = formatMoney(totals.tax);
+        document.getElementById('labelTotal').textContent = formatMoney(totals.total);
+        document.getElementById('btnSubmitTotal').textContent = formatMoney(totals.total);
+        const dealRows = document.getElementById('promotion-discounts');
+        dealRows.replaceChildren();
+        totals.promotions.forEach((promotion) => {
+            if (promotion.discount <= 0) return;
+            const row = document.createElement('div');
+            row.className = 'calc-row deal-row';
+            const label = document.createElement('span');
+            const amount = document.createElement('span');
+            label.textContent = promotion.title;
+            amount.textContent = `-${formatMoney(promotion.discount)}`;
+            row.append(label, amount);
+            dealRows.append(row);
+        });
+        const rewardRow = document.getElementById('reward-row');
+        rewardRow.hidden = totals.discount <= 0;
+        document.getElementById('reward-label').textContent = totals.label || 'Reward';
+        document.getElementById('reward-amount').textContent = `-${formatMoney(totals.discount)}`;
     }
 
     // Submit Ticket / Send to Kitchen (Task 4 Backend Integration)
     async function submitTicket() {
         if (ticketItems.length === 0) return;
+
+        const customerName = customerNameInput.value.trim();
+        const toast = document.getElementById('toastBanner');
+        if (!customerName) {
+            toast.dataset.status = 'warning';
+            toast.textContent = 'Enter a customer name.';
+            toast.classList.add('is-visible');
+            setTimeout(() => toast.classList.remove('is-visible'), 4000);
+            customerNameInput.focus();
+            return;
+        }
 
         const btnSubmit = document.getElementById('btnSubmit');
         const submitLabel = btnSubmit.firstElementChild;
@@ -320,13 +405,27 @@
         btnSubmit.disabled = true;
         submitLabel.textContent = 'Processing Order...';
 
-        const subtotal = ticketItems.reduce((acc, item) => acc + (lineUnitPrice(item) * item.quantity), 0);
-        const tax = subtotal * TAX_RATE;
-        const total = subtotal + tax;
+        if (!dealsReady) {
+            const ready = await loadPromotions();
+            if (!ready) {
+                toast.dataset.status = 'warning';
+                toast.textContent = "Can't load deals. Try again once the deals reconnect.";
+                toast.classList.add('is-visible');
+                setTimeout(() => toast.classList.remove('is-visible'), 4000);
+                submitLabel.textContent = originalLabel;
+                btnSubmit.disabled = ticketItems.length === 0 || !dealsReady;
+                return;
+            }
+        }
+
+        const totals = ticketTotals();
 
         // Structured payload matching Task 4 API requirements
         const orderPayload = {
             payment_method: selectedPayment,
+            customer_name: customerName,
+            ...(loyaltyCustomer ? { customer_id: loyaltyCustomer.customerId } : {}),
+            ...(loyaltyCustomer && selectedRewardId ? { reward_id: selectedRewardId } : {}),
             items: ticketItems.map(i => ({
                 code: i.code,
                 name: i.name,
@@ -339,13 +438,11 @@
                 unit_price: lineUnitPrice(i),
                 line_total: parseFloat((lineUnitPrice(i) * i.quantity).toFixed(2))
             })),
-            subtotal: parseFloat(subtotal.toFixed(2)),
-            tax: parseFloat(tax.toFixed(2)),
-            total: parseFloat(total.toFixed(2)),
+            subtotal: totals.subtotal,
+            tax: totals.tax,
+            total: totals.total,
             timestamp: new Date().toISOString()
         };
-
-        const toast = document.getElementById('toastBanner');
 
         try {
             const response = await fetch('/api/cashier/order', {
@@ -362,35 +459,49 @@
 
             const data = await response.json();
 
-            if (response.status === 400 || response.status === 409) {
+            if (response.status === 400 || response.status === 404 || response.status === 409) {
+                if (response.status === 409 && Array.isArray(data.active_promotions)) {
+                    activePromotions = data.active_promotions;
+                    dealsReady = true;
+                    showDeals();
+                    renderTicket();
+                }
                 toast.dataset.status = 'warning';
                 toast.textContent = data.error || 'Order was not sent.';
                 return;
             }
 
             if (response.ok && data.success) {
+                const pointsLine = loyaltyCustomer && data.points_remaining != null
+                    ? ` +${data.points_earned} points, ${data.points_remaining} total.`
+                    : '';
                 toast.dataset.status = 'success';
-                toast.textContent = `Order #${data.order_id} placed and sent to kitchen.`;
-                orderNumber = data.order_id + 1;
-                document.getElementById('orderTag').textContent = `Order #${orderNumber}`;
+                toast.textContent = `Order #${data.order_id} placed and sent to kitchen.${pointsLine}`;
+                clearRewards();
+                showOrderNumber(Number(data.order_id) + 1);
                 ticketItems = [];
+                customerNameInput.value = '';
                 renderTicket();
             } else {
                 console.warn('API returned non-200 status:', data);
                 toast.dataset.status = 'warning';
-                toast.textContent = `Order #${orderNumber} recorded locally (${data.error || 'DB Offline'}). Sent to kitchen.`;
-                orderNumber += 1;
-                document.getElementById('orderTag').textContent = `Order #${orderNumber}`;
+                toast.textContent = orderNumber
+                    ? `Order #${orderNumber} recorded locally (${data.error || 'DB Offline'}). Sent to kitchen.`
+                    : `Order recorded locally (${data.error || 'DB Offline'}). Sent to kitchen.`;
+                showOrderNumber(orderNumber == null ? null : orderNumber + 1);
                 ticketItems = [];
+                customerNameInput.value = '';
                 renderTicket();
             }
         } catch (err) {
             console.error('Fetch error submitting order:', err);
             toast.dataset.status = 'warning';
-            toast.textContent = `Network offline. Order #${orderNumber} recorded locally and sent to kitchen.`;
-            orderNumber += 1;
-            document.getElementById('orderTag').textContent = `Order #${orderNumber}`;
+            toast.textContent = orderNumber
+                ? `Network offline. Order #${orderNumber} recorded locally and sent to kitchen.`
+                : 'Network offline. Order recorded locally and sent to kitchen.';
+            showOrderNumber(orderNumber == null ? null : orderNumber + 1);
             ticketItems = [];
+            customerNameInput.value = '';
             renderTicket();
         } finally {
             toast.classList.add('is-visible');
@@ -398,9 +509,63 @@
                 toast.classList.remove('is-visible');
             }, 4000);
             submitLabel.textContent = originalLabel;
-            if (ticketItems.length) btnSubmit.disabled = false;
+            btnSubmit.disabled = ticketItems.length === 0 || !dealsReady;
         }
     }
+
+    function showDeals() {
+        if (!dealsChecked) return;
+        document.querySelectorAll('#itemGrid .promotion-badge').forEach((badge) => badge.remove());
+        document.querySelectorAll('#itemGrid .item-card').forEach((card) => {
+            const drink = {
+                name: card.dataset.name,
+                category: card.dataset.category,
+                price: Number(card.dataset.price),
+                menu_item_id: Number(card.dataset.menuItemId) || null
+            };
+            if (!drink.name || !dealsReady) return;
+            const eligible = activePromotions.filter((promotion) => matchesPromotion(drink, promotion));
+            if (!eligible.length) return;
+            const pricing = applyPromotions([{ ...drink, quantity: 1 }], eligible);
+            const badge = document.createElement('span');
+            badge.className = 'promotion-badge';
+            const best = eligible.find((promotion) => promotion.promo_id === pricing.items[0].promo_id);
+            badge.textContent = best ? `Save ${formatMoney(pricing.discount)}` : 'Buy 1, get 1 free';
+            badge.title = eligible.map((promotion) => `${promotion.title}: ${promotionLabel(promotion)}`).join('; ');
+            card.querySelector('.item-name')?.after(badge);
+        });
+        if (!dealsReady) {
+            dealsBanner.hidden = false;
+            dealsMessage.textContent = "Can't load deals. Sending reopens once we reconnect.";
+            return;
+        }
+        dealsBanner.hidden = activePromotions.length === 0;
+        dealsMessage.textContent = activePromotions.map((promotion) =>
+            `${promotion.title}: ${promotionLabel(promotion)}${promotion.target_category === 'ALL' || !promotion.target_category ? '' : ` on ${promotion.target_category}`}`
+        ).join(' · ');
+    }
+
+    async function loadPromotions() {
+        try {
+            const response = await fetch('/api/promotions/active', { cache: 'no-store' });
+            const body = await response.json();
+            if (!response.ok || !Array.isArray(body)) throw new Error('Deals unavailable');
+            activePromotions = body;
+            dealsReady = true;
+            dealsChecked = true;
+            showDeals();
+            if (ticketItems.length) renderTicket();
+            return true;
+        } catch (error) {
+            activePromotions = [];
+            dealsReady = false;
+            dealsChecked = true;
+            showDeals();
+            if (ticketItems.length) renderTicket();
+            return false;
+        }
+    }
+    loadPromotions();
     function escapeMenuText(value) {
         const text = document.createElement('span');
         text.textContent = value;
@@ -446,9 +611,13 @@
                     const card = document.createElement('div');
                     card.className = 'item-card';
                     card.dataset.category = cat;
+                    card.dataset.name = item.name;
+                    card.dataset.price = price.toFixed(2);
+                    card.dataset.menuItemId = String(item.menu_item_id);
                     card.addEventListener('click', () => openToppings({
                         code,
                         name: item.name,
+                        category: cat,
                         price,
                         menu_item_id: item.menu_item_id
                     }));
@@ -468,6 +637,7 @@
                 });
             });
             grid.replaceChildren(cards);
+            showDeals();
         } catch (e) {
             console.warn('Using default menu fallback:', e);
         }
@@ -618,6 +788,140 @@
         addDrink(drink, selected);
     });
 
+    const rewardsForm = document.getElementById('rewards-form');
+    const rewardsPhone = document.getElementById('rewards-phone');
+    const rewardsRegister = document.getElementById('rewards-register');
+    const rewardsName = document.getElementById('rewards-name');
+    const rewardsRegisterBtn = document.getElementById('rewards-register-btn');
+    const rewardsStatus = document.getElementById('rewards-status');
+    const rewardsLookup = document.getElementById('rewards-lookup');
+    const rewardsCustomer = document.getElementById('rewards-customer');
+    const customerNameInput = document.getElementById('customer-name');
+    const rewardsWelcome = document.getElementById('rewards-welcome');
+    const rewardsList = document.getElementById('rewards-list');
+
+    function setPhoneDigits(value) {
+        rewardsPhone.value = String(value).replace(/\D/g, '').slice(0, 10);
+    }
+
+    function renderRewards() {
+        const signedIn = Boolean(loyaltyCustomer);
+        rewardsForm.hidden = signedIn;
+        rewardsCustomer.hidden = !signedIn;
+        if (signedIn) rewardsRegister.hidden = true;
+        rewardsList.replaceChildren();
+        if (!signedIn) {
+            updateTotals();
+            return;
+        }
+        rewardsWelcome.textContent = `${loyaltyCustomer.name} · ${loyaltyCustomer.points} points`;
+        const rewards = kioskRewards.availableRewards(loyaltyCustomer.points);
+        if (selectedRewardId && !rewards.some((reward) => reward.id === selectedRewardId)) {
+            selectedRewardId = null;
+        }
+        if (rewards.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'rewards-status';
+            empty.textContent = `First reward at ${kioskRewards.rewardList()[0].points} points.`;
+            rewardsList.append(empty);
+        }
+        rewards.forEach((reward) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'reward-choice';
+            const pressed = selectedRewardId === reward.id;
+            button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+            button.textContent = `${reward.label} · ${reward.points} points`;
+            button.addEventListener('click', () => {
+                selectedRewardId = pressed ? null : reward.id;
+                renderRewards();
+            });
+            rewardsList.append(button);
+        });
+        updateTotals();
+    }
+
+    function clearRewards() {
+        loyaltyCustomer = null;
+        selectedRewardId = null;
+        setPhoneDigits('');
+        rewardsName.value = '';
+        rewardsRegister.hidden = true;
+        rewardsStatus.textContent = '';
+        renderRewards();
+    }
+
+    rewardsPhone.addEventListener('input', () => {
+        setPhoneDigits(rewardsPhone.value);
+        rewardsStatus.textContent = '';
+    });
+
+    rewardsName.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') event.preventDefault();
+    });
+
+    async function lookupRewards(name) {
+        const phone = rewardsPhone.value;
+        if (!kioskRewards.normalizePhone(phone)) {
+            rewardsStatus.textContent = 'Enter a 10-digit phone number.';
+            return;
+        }
+        const registering = typeof name === 'string';
+        if (registering && !name.trim()) {
+            rewardsStatus.textContent = 'Enter customer name';
+            rewardsName.focus();
+            return;
+        }
+        rewardsLookup.disabled = true;
+        rewardsRegisterBtn.disabled = true;
+        rewardsStatus.textContent = registering ? 'Registering...' : 'Looking up rewards...';
+        try {
+            const response = await fetch('/api/loyalty/lookup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    phone,
+                    name: registering ? name.trim() : ''
+                })
+            });
+            const body = await response.json();
+            if (response.status === 400 && body.needsName) {
+                rewardsRegister.hidden = false;
+                rewardsStatus.textContent = '';
+                rewardsName.focus();
+                return;
+            }
+            if (!response.ok) {
+                throw new Error(body.error || 'Unable to look up rewards');
+            }
+            loyaltyCustomer = {
+                customerId: body.customer_id,
+                name: body.full_name,
+                phone: body.phone_number,
+                points: body.points_balance
+            };
+            customerNameInput.value = String(body.full_name || '').trim().slice(0, 80);
+            selectedRewardId = null;
+            rewardsName.value = '';
+            rewardsRegister.hidden = true;
+            rewardsStatus.textContent = '';
+            renderRewards();
+        } catch (err) {
+            rewardsStatus.textContent = err.message;
+        } finally {
+            rewardsLookup.disabled = false;
+            rewardsRegisterBtn.disabled = false;
+        }
+    }
+
+    rewardsForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        lookupRewards();
+    });
+    rewardsRegisterBtn.addEventListener('click', () => lookupRewards(rewardsName.value));
+
+    document.getElementById('rewards-clear').addEventListener('click', clearRewards);
+
     // One delegated listener handles both the static controls and dynamic ticket rows.
     const actions = {
         category: button => filterCategory(button.dataset.category, button),
@@ -628,6 +932,7 @@
         add: button => openToppings({
             code: button.dataset.code,
             name: button.dataset.name,
+            category: button.dataset.category,
             price: Number(button.dataset.price),
             menu_item_id: null
         }),

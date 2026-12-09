@@ -125,7 +125,7 @@ main {
 }
 .manager-large-text-btn:hover { color: #ffffff; transform: scale(1.07); }
 .manager-large-text-btn[aria-pressed="true"] { background: transparent; color: #ffffff; font-weight: 700; }
-html.large-text { font-size: 112.5%; }
+html.large-text { font-size: 150%; }
 .manager-language-selector select {
     padding: 4px 4px 4px 0;
     border: none;

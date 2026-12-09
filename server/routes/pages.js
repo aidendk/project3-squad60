@@ -12,9 +12,21 @@ function createPagesRouter({ pool, menuSchemaReady = Promise.resolve() }) {
         res.render('kiosk');
     });
 
-    router.get('/cashier', requireCashier, (req, res) => {
+    router.get('/cashier', requireCashier, async (req, res) => {
+        let nextOrderId = null;
+        try {
+            const result = await pool.query({
+                text: 'SELECT COALESCE(MAX(order_id), 0) + 1 AS next_order_id FROM orders',
+                query_timeout: 5000
+            });
+            const next = Number(result.rows[0].next_order_id);
+            if (Number.isInteger(next) && next > 0) nextOrderId = next;
+        } catch (err) {
+            console.error('Error loading next cashier order number', err);
+        }
         res.render('cashier', {
-            cashier: req.user
+            cashier: req.user,
+            nextOrderId
         });
     });
 

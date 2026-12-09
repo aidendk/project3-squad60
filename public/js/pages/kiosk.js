@@ -60,7 +60,7 @@
     let promotionsRequest = null;
     let submitting = false;
     const { applyPromotions, matchesPromotion, promotionLabel } = globalThis.shopPromotions;
-    const { SWEETNESS, ICE, SIZES, DEFAULTS, sizeLabel, sizeChargeCents, parseDrinkOptions } = globalThis.drinkOptions;
+    const { SWEETNESS, ICE, SIZES, DEFAULTS, sizeLabel, sizeChargeCents, sizeExtraCents, parseDrinkOptions } = globalThis.drinkOptions;
     const dealsBanner = document.getElementById('deals-banner');
     const dealsMessage = document.getElementById('deals-message');
     const promotionDiscounts = document.getElementById('promotion-discounts');
@@ -182,17 +182,26 @@
     const confirmClearBtn = document.getElementById('confirm-clear-cart');
     const cancelClearBtn = document.getElementById('cancel-clear-cart');
 
+    function configuredUnitCents(item) {
+        const toppingCents = (item.toppings || []).reduce((sum, topping) => sum + Math.round(Number(topping.price) * 100), 0);
+        return Math.round(roundMoney(item.price) * 100) + sizeExtraCents(item.size) + toppingCents;
+    }
+
     function cartTotals() {
         const drinks = new Map();
         for (const item of cart.values()) {
+            const units = Array.from({ length: item.quantity }, () => configuredUnitCents(item));
             const existing = drinks.get(item.menu_item_id);
-            if (existing) existing.quantity += item.quantity;
-            else drinks.set(item.menu_item_id, {
+            if (existing) {
+                existing.quantity += item.quantity;
+                existing.units.push(...units);
+            } else drinks.set(item.menu_item_id, {
                 menu_item_id: item.menu_item_id,
                 name: item.name,
                 price: item.price,
                 category: item.category,
-                quantity: item.quantity
+                quantity: item.quantity,
+                units
             });
         }
         const promotions = applyPromotions([...drinks.values()], activePromotions);

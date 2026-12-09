@@ -6,7 +6,7 @@ const { listPromotions } = require('../services/promotions');
 const { applyPromotions } = require('../../public/js/shared/promotions');
 const { categoryFor } = require('../../public/js/shared/menu');
 const { buildToppingCatalog, toppingChargeCents, inventoryDemand } = require('../../public/js/shared/toppings');
-const { parseDrinkOptions, customizationNotes, sizeChargeCents } = require('../../public/js/shared/drink-options');
+const { parseDrinkOptions, customizationNotes, sizeChargeCents, sizeExtraCents } = require('../../public/js/shared/drink-options');
 
 const toppingSql = `SELECT m.menu_item_id, m.name AS topping_name, m.price, m.category,
         i.inventory_item_id, i.name AS ingredient_name, i.current_fill_level, r.quantity_required
@@ -137,13 +137,28 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
                 return res.status(400).json({ error: 'One or more toppings are not available' });
             }
 
-            const pricedItems = menuResult.rows.map((row) => ({
-                menu_item_id: row.menu_item_id,
-                name: row.name,
-                category: row.category,
-                price: Number(row.price),
-                quantity: drinkQty.get(row.menu_item_id)
-            }));
+            const pricedItems = [];
+            const pricedById = new Map();
+            for (const line of lines) {
+                const drink = drinks.get(line.menu_item_id);
+                const configuredCents = Math.round(Number(drink.price) * 100) + sizeExtraCents(line.size)
+                    + line.toppings.reduce((sum, topping) => sum + Math.round(Number(topping.price) * 100), 0);
+                let priced = pricedById.get(line.menu_item_id);
+                if (!priced) {
+                    priced = {
+                        menu_item_id: drink.menu_item_id,
+                        name: drink.name,
+                        category: drink.category,
+                        price: Number(drink.price),
+                        quantity: 0,
+                        units: []
+                    };
+                    pricedById.set(line.menu_item_id, priced);
+                    pricedItems.push(priced);
+                }
+                priced.quantity += line.quantity;
+                for (let count = 0; count < line.quantity; count += 1) priced.units.push(configuredCents);
+            }
             const activePromotions = await listPromotions(pool, { activeOnly: true });
             const promotionPricing = applyPromotions(pricedItems, activePromotions);
             const toppingCharge = toppingChargeCents(lines) / 100;
@@ -163,7 +178,7 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
                     error: 'Prices or deals changed. Review the updated total before placing your order again.',
                     expected_total: expectedTotal,
                     active_promotions: activePromotions,
-                    menu_items: pricedItems,
+                    menu_items: pricedItems.map(({ units, ...item }) => item),
                     toppings: catalog
                 });
             }
@@ -179,6 +194,7 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
                 tax,
                 promotionDiscount: promotionPricing.discount,
                 promotionDetails: promotionPricing.discounts,
+                customerName,
                 customerId,
                 pointsSpent: applied.points,
                 pointsEarned: customerId ? pointsEarned(subtotal) : 0,
@@ -189,7 +205,7 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
                 order_id: savedOrder.order_id,
                 customer_name: customerName,
                 order_source: 'kiosk',
-                items: pricedItems,
+                items: pricedItems.map(({ units, ...item }) => item),
                 subtotal,
                 promotion_discount: promotionPricing.discount,
                 promotions: promotionPricing.discounts,

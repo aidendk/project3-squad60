@@ -10,7 +10,7 @@
     <!-- Cashier Terminal Header -->
     <header class="app-header">
         <div class="header-left">
-            <span class="brand-name">Quality Boba</span>
+            <span class="brand-name notranslate" translate="no">Quality Boba</span>
             <span class="header-divider">/</span>
             <h1>Cashier Dashboard</h1>
         </div>
@@ -82,6 +82,11 @@
 
                 <!-- Reset to Defaults -->
                 <button class="btn-reset-mods" data-action="reset" title="Reset modifiers to standard defaults">Reset</button>
+            </div>
+
+            <div id="deals-banner" class="deals-banner" hidden>
+                <strong>Today's deals</strong>
+                <p id="deals-message">Checking deals…</p>
             </div>
 
             <!-- Item Touch Grid -->
@@ -172,11 +177,38 @@
             <div class="ticket-header">
                 <div class="ticket-header-title">
                     <h2>Current Ticket</h2>
-                    <span class="order-tag" id="orderTag">Order #101</span>
+                    <span class="order-tag" id="orderTag"<% if (typeof nextOrderId !== 'undefined' && nextOrderId) { %> data-next-order="<%= nextOrderId %>"<% } %>><%= (typeof nextOrderId !== 'undefined' && nextOrderId) ? `Order #${nextOrderId}` : 'New order' %></span>
                 </div>
                 <button class="btn-void" id="btnVoid" data-action="void" disabled>
                     Void Ticket
                 </button>
+            </div>
+
+            <div class="rewards-lookup">
+                <div class="ticket-customer">
+                    <label for="customer-name">Customer name</label>
+                    <input id="customer-name" type="text" maxlength="80" autocomplete="off" placeholder="Guest name">
+                </div>
+                <form id="rewards-form" class="rewards-form">
+                    <label for="rewards-phone">Rewards phone</label>
+                    <div class="rewards-phone-row">
+                        <input id="rewards-phone" name="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit number">
+                        <button type="submit" id="rewards-lookup">Look up</button>
+                    </div>
+                </form>
+                <div id="rewards-register" class="rewards-register" hidden>
+                    <label id="rewards-name-label" for="rewards-name">Enter customer name</label>
+                    <div class="rewards-phone-row">
+                        <input id="rewards-name" name="name" type="text" maxlength="100" autocomplete="off" placeholder="Enter customer name">
+                        <button type="button" id="rewards-register-btn">Register user</button>
+                    </div>
+                </div>
+                <p id="rewards-status" class="rewards-status" role="status"></p>
+                <div id="rewards-customer" class="rewards-customer" hidden>
+                    <p id="rewards-welcome"></p>
+                    <div id="rewards-list" class="rewards-list"></div>
+                    <button type="button" id="rewards-clear">Remove phone</button>
+                </div>
             </div>
 
             <section id="topping-panel" class="topping-panel" hidden aria-labelledby="topping-title">
@@ -228,6 +260,11 @@
                         <span>Subtotal:</span>
                         <span id="labelSubtotal">$0.00</span>
                     </div>
+                    <div id="promotion-discounts"></div>
+                    <div class="calc-row" id="reward-row" hidden>
+                        <span id="reward-label">Reward</span>
+                        <span id="reward-amount">-$0.00</span>
+                    </div>
                     <div class="calc-row">
                         <span>Texas Tax (8.25%):</span>
                         <span id="labelTax">$0.00</span>
@@ -256,6 +293,8 @@
     <script src="/js/shared/menu.js"></script>
     <script src="/js/shared/toppings.js"></script>
     <script src="/js/shared/drink-options.js"></script>
+    <script src="/js/shared/rewards.js"></script>
+    <script src="/js/shared/promotions.js"></script>
     <script src="/js/pages/cashier.js"></script>
     <div id="google_translate_element" inert></div>
     <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>

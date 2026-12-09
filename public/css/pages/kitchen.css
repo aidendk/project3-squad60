@@ -87,11 +87,39 @@ body {
 }
 
 html.large-text {
-    font-size: 112.5%;
+    font-size: 150%;
 }
 
-html.large-text .ticket {
-    font-size: 1.1em;
+html.large-text .kds-header,
+html.large-text .header-right {
+    flex-wrap: wrap;
+    row-gap: 8px;
+}
+
+html.large-text .tickets {
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+}
+
+html.large-text .order-number,
+html.large-text .customer-name {
+    font-size: 1.45rem;
+}
+
+html.large-text .item-name,
+html.large-text .mark-ready,
+html.large-text .drink-details h3 {
+    font-size: 1.15rem;
+}
+
+html.large-text .customizations,
+html.large-text .instructions,
+html.large-text .elapsed,
+html.large-text .board-title {
+    font-size: 1rem;
+}
+
+html.large-text .mark-ready {
+    padding: 12px 16px;
 }
 
 html.high-contrast {
@@ -335,10 +363,22 @@ body {
     align-items: center;
 }
 
+.ticket-heading {
+    min-width: 0;
+}
+
 .ticket-title-group {
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+.customer-name {
+    margin: 2px 0 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
 }
 
 .order-number {

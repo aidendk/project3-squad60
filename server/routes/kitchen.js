@@ -13,6 +13,7 @@ function createKitchenRouter({ pool, orderSchemaReady }) {
                     SELECT
                         o.order_id,
                         o.source,
+                        o.customer_name,
                         o.order_timestamp AS timestamp,
                         o.status,
                         COALESCE(
@@ -42,7 +43,7 @@ function createKitchenRouter({ pool, orderSchemaReady }) {
                     LEFT JOIN order_item oi ON oi.order_id = o.order_id
                     LEFT JOIN menu_item m ON m.menu_item_id = oi.menu_item_id
                     WHERE o.status = $1
-                    GROUP BY o.order_id, o.source, o.order_timestamp, o.status
+                    GROUP BY o.order_id, o.source, o.customer_name, o.order_timestamp, o.status
                     ORDER BY o.order_timestamp ASC
                 `,
                 values: ['pending'],

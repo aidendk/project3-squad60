@@ -174,7 +174,7 @@ body {
 }
 
 html.large-text {
-    font-size: 112.5%;
+    font-size: 150%;
 }
 
 html.large-text .large-text-toggle-btn,
@@ -236,6 +236,7 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     display: flex;
     flex-direction: column;
     gap: 16px;
+    min-height: 0;
     overflow-y: auto;
     background-color: #eef7fc;
 }
@@ -378,9 +379,15 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 2px 6px 12px 2px;
+    padding: 2px 6px 28px 2px;
     scrollbar-width: thin;
     scrollbar-color: #cbdfea transparent;
+}
+
+.item-grid::after {
+    content: "";
+    grid-column: 1 / -1;
+    height: 8px;
 }
 
 .item-group-heading {
@@ -401,11 +408,10 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     background-color: #ffffff;
     border: 1px solid transparent;
     border-radius: 10px;
-    padding: 15px 18px;
+    padding: 15px 18px 18px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 88px;
     cursor: pointer;
     text-align: left;
     transition: transform 0.14s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease, background-color 0.15s ease;
@@ -433,6 +439,32 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     color: var(--text-main);
 }
 
+.deals-banner {
+    flex-shrink: 0;
+    padding: 10px 12px;
+    background: #fff1bc;
+    color: #553600;
+    border: 1px solid #d9b75c;
+    border-radius: 10px;
+}
+
+.deals-banner[hidden] { display: none; }
+.deals-banner strong { display: block; font-size: 0.85rem; }
+.deals-banner p { margin: 4px 0 0; font-size: 0.85rem; }
+
+.promotion-badge {
+    display: block;
+    width: fit-content;
+    margin-top: 6px;
+    padding: 3px 7px;
+    border: 1px solid #b68b21;
+    border-radius: 6px;
+    background: #fff1bc;
+    color: #553600;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
 .item-price {
     font-size: 0.95rem;
     font-weight: 600;
@@ -447,14 +479,15 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     border-left: 1px solid #cbdfea;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     height: 100%;
+    min-height: 0;
     overflow: hidden;
 }
 
 /* Ticket Header */
 .ticket-header {
-    padding: 16px 22px;
+    flex-shrink: 0;
+    padding: 12px 16px;
     border-bottom: 1px solid #cbdfea;
     display: flex;
     justify-content: space-between;
@@ -482,6 +515,28 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     border: 1px solid var(--border-color);
     padding: 3px 8px;
     border-radius: 4px;
+}
+
+.ticket-customer {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ticket-customer label {
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--text-main);
+}
+
+.ticket-customer input {
+    border: 1px solid #b7d4e4;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font: inherit;
+    line-height: 1.4;
+    background: #fff;
 }
 
 .btn-void {
@@ -512,13 +567,14 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 
 /* Ticket Items Container */
 .ticket-items-container {
-    flex: 1;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
-    padding: 8px 22px;
+    padding: 4px 16px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    background: #f7fbfe;
+    gap: 4px;
+    background: #fff;
 }
 
 .ticket-empty {
@@ -657,12 +713,118 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 
 /* Ticket Footer / Calculations Panel */
 .ticket-footer {
+    flex-shrink: 0;
     border-top: 2px solid var(--border-color);
     background: #edf7fc;
-    padding: 14px 18px;
+    padding: 10px 16px 12px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 8px;
+}
+
+.rewards-lookup {
+    flex-shrink: 0;
+    padding: 12px 16px;
+    border-bottom: 1px solid #cbdfea;
+    background: #f7fbfe;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.rewards-form,
+.rewards-register,
+.rewards-customer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rewards-form[hidden],
+.rewards-register[hidden],
+.rewards-customer[hidden] {
+    display: none;
+}
+
+.rewards-form label,
+.rewards-register label,
+.rewards-welcome,
+.rewards-status {
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--text-main);
+}
+
+.rewards-status:empty {
+    display: none;
+}
+
+.rewards-phone-row {
+    display: flex;
+    gap: 10px;
+}
+
+.rewards-phone-row input,
+#rewards-name {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #b7d4e4;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font: inherit;
+    line-height: 1.4;
+    background: #fff;
+}
+
+.rewards-phone-row button,
+#rewards-clear,
+.reward-choice {
+    border: 1px solid #b7d4e4;
+    border-radius: 8px;
+    background: #fff;
+    color: #397da5;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.rewards-phone-row button,
+#rewards-clear {
+    padding: 10px 14px;
+}
+
+.rewards-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.reward-choice {
+    padding: 7px 10px;
+    text-align: left;
+}
+
+.reward-choice[aria-pressed="true"] {
+    background: #397da5;
+    color: #fff;
+    border-color: #397da5;
+}
+
+html.high-contrast .rewards-phone-row input,
+html.high-contrast #rewards-name,
+html.high-contrast #customer-name,
+html.high-contrast .rewards-phone-row button,
+html.high-contrast #rewards-clear,
+html.high-contrast .reward-choice {
+    background: #000;
+    color: #fff;
+    border: 2px solid #fff;
+}
+
+html.high-contrast .reward-choice[aria-pressed="true"] {
+    background: #ffd400;
+    color: #000;
+    border-color: #ffd400;
 }
 
 /* Payment Selector (Clean Segmented Control) */
@@ -703,9 +865,9 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 .summary-totals {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
     border-bottom: 1px solid #cbdfea;
-    padding-bottom: 12px;
+    padding-bottom: 8px;
 }
 
 .calc-row {
@@ -714,6 +876,15 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     font-size: 0.88rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
+}
+
+.calc-row[hidden] {
+    display: none;
+}
+
+.calc-row.deal-row {
+    color: #28708f;
+    font-weight: 700;
 }
 
 .calc-row.total-row {
@@ -732,7 +903,7 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
     background: linear-gradient(135deg, #286486 0%, #1f5878 100%);
     color: #ffffff;
     border: none;
-    padding: 14px 18px;
+    padding: 12px 16px;
     border-radius: 10px;
     font-size: 1rem;
     font-weight: 800;
@@ -766,6 +937,7 @@ html.high-contrast .large-text-toggle-btn[aria-pressed="true"] {
 html.high-contrast .catalog-container,
 html.high-contrast .ticket-panel,
 html.high-contrast .ticket-header,
+html.high-contrast .rewards-lookup,
 html.high-contrast .ticket-items-container,
 html.high-contrast .ticket-footer {
     background: #000000 !important;
@@ -1198,6 +1370,7 @@ html.high-contrast {
 html.high-contrast header,
 html.high-contrast .ticket-panel,
 html.high-contrast .ticket-header,
+html.high-contrast .rewards-lookup,
 html.high-contrast .ticket-items-container,
 html.high-contrast .ticket-footer,
 html.high-contrast .topping-panel {
@@ -1230,6 +1403,15 @@ html.high-contrast .btn-submit-order:not(:disabled) {
 html.high-contrast .item-code,
 html.high-contrast .item-price,
 html.high-contrast .ticket-header h2,
+html.high-contrast .deals-banner,
+html.high-contrast .promotion-badge {
+    background: #000;
+    color: #ffeb3b;
+    border-color: #ffeb3b;
+}
+
+html.high-contrast .calc-row.deal-row { color: #ffeb3b; }
+
 html.high-contrast .calc-row.total-row,
 html.high-contrast .calc-row.total-row .total-amount {
     color: #ffd700 !important;

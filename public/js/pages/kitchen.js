@@ -191,9 +191,14 @@
             </li>`).join('')}</ul>`;
     }
 
+    function customerName(order) {
+        return typeof order.customer_name === 'string' ? order.customer_name.trim() : '';
+    }
+
     function showOrderDetails(order) {
         const orderId = order.order_id ?? order.id ?? '—';
-        orderDetailsTitle.textContent = `Order #${orderId}`;
+        const name = customerName(order);
+        orderDetailsTitle.textContent = name ? `Order #${orderId} for ${name}` : `Order #${orderId}`;
         orderDetailsContent.innerHTML = orderItems(order).map((item) => {
             const name = item.name || item.item_name || item.menu_item_name || 'Unnamed item';
             const quantity = item.quantity || item.qty || 1;
@@ -223,13 +228,18 @@
     function ticketMarkup(order) {
         const items = orderItems(order);
         const source = order.source || 'POS';
+        const name = customerName(order);
         const timestamp = order.timestamp || order.created_at;
         const orderId = order.order_id ?? order.id;
-        return `<article class="ticket" data-order-id="${escapeHtml(orderId ?? '')}" role="button" tabindex="0" aria-label="View details for order #${escapeHtml(orderId ?? '—')}">
+        const nameMarkup = name ? `<p class="customer-name">${escapeHtml(name)}</p>` : '';
+        return `<article class="ticket" data-order-id="${escapeHtml(orderId ?? '')}" role="button" tabindex="0" aria-label="View details for order #${escapeHtml(orderId ?? '—')}${name ? `, ${escapeHtml(name)}` : ''}">
             <header class="ticket-header">
-                <div class="ticket-title-group">
-                    <span class="order-number">#${escapeHtml(orderId ?? '—')}</span>
-                    <span class="source">${escapeHtml(source)}</span>
+                <div class="ticket-heading">
+                    <div class="ticket-title-group">
+                        <span class="order-number">#${escapeHtml(orderId ?? '—')}</span>
+                        <span class="source">${escapeHtml(source)}</span>
+                    </div>
+                    ${nameMarkup}
                 </div>
                 <time class="elapsed" datetime="${escapeHtml(timestamp || '')}" title="${escapeHtml(timestamp || '')}">${escapeHtml(elapsedTime(timestamp))}</time>
             </header>

@@ -31,7 +31,7 @@ describe('menu deletion with order history', { skip: !process.env.MENU_TEST_DATA
                 inventory_item_id INTEGER REFERENCES inventory_item, quantity_required INTEGER);
             CREATE TABLE orders (order_id INTEGER PRIMARY KEY, employee_id INTEGER,
                 order_timestamp TIMESTAMP, total_price NUMERIC(10,2), tax NUMERIC(10,2), tip NUMERIC(10,2),
-                payment_method VARCHAR(20), status VARCHAR(20), source VARCHAR(20));
+                payment_method VARCHAR(20), status VARCHAR(20), source VARCHAR(20), customer_name VARCHAR(80));
             CREATE TABLE order_item (order_item_id INTEGER PRIMARY KEY, order_id INTEGER REFERENCES orders,
                 menu_item_id INTEGER REFERENCES menu_item, quantity INTEGER, customizations JSONB DEFAULT '[]');
         `);
@@ -145,7 +145,7 @@ describe('menu deletion with order history', { skip: !process.env.MENU_TEST_DATA
         assert.equal((await request('/api/orders', 'POST', {
             items, customer_name: 'Test', order_source: 'kiosk', total_price: 5.41
         })).status, 400);
-        assert.equal((await request('/api/cashier/order', 'POST', { items, total: 5.41 })).status, 409);
+        assert.equal((await request('/api/cashier/order', 'POST', { items, total: 5.41, customer_name: 'Test' })).status, 409);
         assert.equal((await client.query('SELECT COUNT(*) FROM orders')).rows[0].count, '2');
     });
 

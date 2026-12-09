@@ -48,6 +48,8 @@ function initializeDatabase(pool) {
                 ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'pending';
             ALTER TABLE orders
                 ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'Cashier';
+            ALTER TABLE orders
+                ADD COLUMN IF NOT EXISTS customer_name VARCHAR(80);
             CREATE INDEX IF NOT EXISTS orders_status_timestamp_idx
                 ON orders (status, order_timestamp);
             CREATE INDEX IF NOT EXISTS order_item_order_id_idx
