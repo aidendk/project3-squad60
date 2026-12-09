@@ -42,9 +42,34 @@
         'matcha latte': 'matcha-latte.svg',
         'brown sugar fresh milk': 'brown-sugar-fresh-milk.svg'
     };
+    const FLAVOR_IMAGE_RULES = [
+        [['taro', 'ube'], 'taro-milk-tea.svg'],
+        [['matcha'], 'matcha-latte.svg'],
+        [['chocolate', 'oreo', 'cookie'], 'chocolate-milk-tea.svg'],
+        [['brown sugar', 'okinawa', 'deerioca'], 'brown-sugar-milk-tea.svg'],
+        [['thai'], 'thai-milk-tea.svg'],
+        [['coffee'], 'coffee-milk-tea.svg'],
+        [['coconut'], 'coconut-milk-tea.svg'],
+        [['strawberry'], 'strawberry-green-tea.svg'],
+        [['mango'], 'mango-green-tea.svg'],
+        [['passion fruit', 'passionfruit', 'hawaii'], 'passion-fruit-green-tea.svg'],
+        [['lychee'], 'lychee-black-tea.svg'],
+        [['peach', 'four seasons'], 'peach-oolong-tea.svg'],
+        [['lemon', 'grapefruit'], 'lemon-green-tea.svg'],
+        [['wintermelon', 'winter melon'], 'wintermelon-milk-tea.svg'],
+        [['oolong'], 'oolong-milk-tea.svg'],
+        [['blackberry'], 'blackberry-tea.svg'],
+        [['jasmine', 'green tea'], 'jasmine-green-milk-tea.svg'],
+        [['honey'], 'honey-green-tea.svg'],
+        [['milk tea', 'black tea', 'latte', 'macchiato'], 'classic-milk-tea.svg']
+    ];
     function imageFor(name) {
-        const file = DRINK_IMAGES[name.trim().toLowerCase()] || 'signature-drink.svg';
-        return `/images/menu/${file}`;
+        const normalized = name.trim().toLowerCase();
+        if (DRINK_IMAGES[normalized]) return `/images/menu/${DRINK_IMAGES[normalized]}`;
+        const matched = FLAVOR_IMAGE_RULES.find(([keywords]) =>
+            keywords.some((keyword) => normalized.includes(keyword))
+        );
+        return `/images/menu/${matched ? matched[1] : 'signature-drink.svg'}`;
     }
 
     function kioskCategoryFor(name, category) {
