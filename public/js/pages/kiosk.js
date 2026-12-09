@@ -45,6 +45,7 @@
     const menuGrid = document.getElementById('menu-grid');
     const menuStatus = document.getElementById('menu-status');
     const menuHeading = document.getElementById('menu-heading');
+    const menuSearch = document.getElementById('menu-search');
     const tablist = document.querySelector('.category-tabs');
     const tabs = [...tablist.querySelectorAll('[role="tab"]')];
     const largeTextBtn = document.getElementById('large-text-btn');
@@ -171,6 +172,7 @@
     const cart = new Map();
     let toppingCatalog = [];
     let pendingDrink = null;
+    let editingCartKey = null;
     let pendingOptions = parseDrinkOptions(DEFAULTS);
     let selectedToppingIds = new Set();
     let toppingReturnFocus = null;
@@ -310,7 +312,17 @@
                 renderCart();
             });
 
-            controls.append(decrease, qty, increase, remove);
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.className = 'remove-btn';
+            edit.textContent = 'Edit';
+            edit.setAttribute('aria-label', `Edit ${item.name}`);
+            edit.addEventListener('click', () => {
+                const drink = menuDrinks.find(entry => entry.menu_item_id === item.menu_item_id);
+                if (drink) openToppings({ ...drink }, item.key);
+            });
+
+            controls.append(decrease, qty, increase, edit, remove);
             body.append(top);
             const note = document.createElement('p');
             note.className = 'cart-toppings';
@@ -364,6 +376,27 @@
     }
 
     function addToCart(drink, toppings, options) {
+        if (editingCartKey && cart.has(editingCartKey)) {
+            const old = cart.get(editingCartKey);
+            const key = lineKey(drink.menu_item_id, toppings, options);
+            const duplicate = cart.get(key);
+            const mergedQuantity = old.quantity + (duplicate && key !== editingCartKey ? duplicate.quantity : 0);
+            const drinkCount = [...cart.values()].filter(line => line.menu_item_id === drink.menu_item_id && line.key !== editingCartKey).reduce((sum, line) => sum + line.quantity, 0) + old.quantity;
+            const short = kioskToppings.inventoryShortfall([...cartWithoutPendingEdit(), { quantity: old.quantity, toppings }]);
+            if (mergedQuantity > 20 || drinkCount > 20 || short) {
+                toppingStatus.textContent = short ? `${short.name} only has ${short.available} left.` : 'You can add up to 20 of each drink.';
+                toppingStatus.classList.add('is-error');
+                return;
+            }
+            if (duplicate && key !== editingCartKey) duplicate.quantity += old.quantity;
+            else cart.set(key, { ...old, ...drink, key, sweetness: options.sweetness, ice: options.ice,
+                size: options.size, sizeExtra: options.extraCents / 100, toppings, quantity: old.quantity });
+            if (key !== editingCartKey) cart.delete(editingCartKey);
+            editingCartKey = null;
+            cartStatus.textContent = `Updated ${drink.name}. Total ${formatMoney(cartTotals().total)}.`;
+            renderCart();
+            return;
+        }
         const key = lineKey(drink.menu_item_id, toppings, options);
         const existing = cart.get(key);
         const nextQuantity = (existing ? existing.quantity : 0) + 1;
@@ -398,18 +431,21 @@
 
     function renderMenu() {
         menuGrid.replaceChildren();
+        const query = menuSearch.value.trim().toLowerCase();
         const visibleDrinks = menuDrinks
-            .filter((drink) => drink.category === activeCategory)
+            .filter((drink) => query ? drink.name.toLowerCase().includes(query) : drink.category === activeCategory)
             .sort((a, b) => Number(isWeatherPick(b)) - Number(isWeatherPick(a)) || a.name.localeCompare(b.name));
 
         if (visibleDrinks.length === 0) {
             menuStatus.textContent = menuDrinks.length === 0
                 ? menuStatus.textContent
-                : 'No drinks in this category.';
+                : query ? 'No menu items match your search.' : 'No items in this category.';
             return;
         }
 
-        menuStatus.textContent = `${visibleDrinks.length} drinks`;
+        if (query) menuHeading.textContent = 'Search results';
+        else menuHeading.textContent = activeCategory;
+        menuStatus.textContent = `${visibleDrinks.length} menu items`;
         visibleDrinks.forEach((drink) => {
             const card = document.createElement('button');
             card.type = 'button';
@@ -461,6 +497,8 @@
             menuGrid.append(card);
         });
     }
+
+    menuSearch.addEventListener('input', renderMenu);
 
     async function loadMenu() {
         menuStatus.textContent = 'Loading drinks...';
@@ -728,6 +766,10 @@
         return toppingCatalog.filter((topping) => selectedToppingIds.has(topping.menu_item_id));
     }
 
+    function cartWithoutPendingEdit() {
+        return [...cart.values()].filter(line => line.key !== editingCartKey);
+    }
+
     function updateConfiguredPrice() {
         if (!pendingDrink) return;
         const toppingPrice = selectedToppings().reduce((sum, topping) => sum + topping.price, 0);
@@ -759,7 +801,9 @@
 
     function renderDrinkOptions() {
         renderOptionRow(document.getElementById('sweetness-options'), SWEETNESS.map((value) => ({ value, label: value })), pendingOptions.sweetness);
-        renderOptionRow(document.getElementById('ice-options'), ICE.map((value) => ({ value, label: value })), pendingOptions.ice);
+        const frozen = /\bslush(?:ie)?\b/i.test(pendingDrink?.name || '');
+        const iceChoices = ICE.filter(value => !frozen || !['Hot', 'Less Ice'].includes(value));
+        renderOptionRow(document.getElementById('ice-options'), iceChoices.map((value) => ({ value, label: value })), pendingOptions.ice);
         renderOptionRow(document.getElementById('size-options'), SIZES.map((size) => ({ value: size.name, label: sizeLabel(size.name) })), pendingOptions.size);
     }
 
@@ -776,7 +820,7 @@
         toppingCatalog.forEach((topping) => {
             const pressed = selectedToppingIds.has(topping.menu_item_id);
             const selected = toppingCatalog.filter((entry) => selectedToppingIds.has(entry.menu_item_id) || entry.menu_item_id === topping.menu_item_id);
-            const short = kioskToppings.inventoryShortfall([...cart.values(), { quantity: 1, toppings: selected }]);
+            const short = kioskToppings.inventoryShortfall([...cartWithoutPendingEdit(), { quantity: 1, toppings: selected }]);
             const blocked = !pressed && (topping.servings < 1 || Boolean(short));
             const button = document.createElement('button');
             button.type = 'button';
@@ -809,12 +853,25 @@
         });
     }
 
-    async function openToppings(drink) {
+    async function openToppings(drink, editKey = null) {
         pendingDrink = drink;
-        pendingOptions = parseDrinkOptions(DEFAULTS);
-        selectedToppingIds = new Set();
+        editingCartKey = editKey;
+        const existing = editKey ? cart.get(editKey) : null;
+        pendingOptions = parseDrinkOptions(existing || DEFAULTS);
+        selectedToppingIds = new Set(existing ? existing.toppings.map(topping => topping.menu_item_id) : []);
+        const water = drink.category === 'Water' || /^water$/i.test(drink.name);
+        if (water && !existing) {
+            addToCart(drink, [], pendingOptions);
+            editingCartKey = null;
+            return;
+        }
+        const optionGroups = document.querySelector('.drink-options');
+        optionGroups.hidden = water;
+        document.getElementById('toppings-label').hidden = water;
+        toppingList.hidden = water;
         toppingReturnFocus = document.activeElement;
-        toppingTitle.textContent = drink.name;
+        toppingTitle.textContent = existing ? `Edit ${drink.name}` : drink.name;
+        toppingAdd.textContent = existing ? 'Save changes' : 'Add drink';
         renderDrinkOptions();
         updateConfiguredPrice();
         toppingStatus.textContent = 'Loading toppings…';
@@ -823,7 +880,8 @@
         toppingAdd.disabled = true;
         toppingDialog.showModal();
         try {
-            await fetchToppings();
+            if (water) toppingCatalog = [];
+            else await fetchToppings();
             renderToppingChoices();
             renderCart();
             toppingStatus.textContent = '';
@@ -849,7 +907,7 @@
         event.preventDefault();
         if (!pendingDrink) return;
         const selected = toppingCatalog.filter((topping) => selectedToppingIds.has(topping.menu_item_id));
-        const short = kioskToppings.inventoryShortfall([...cart.values(), { quantity: 1, toppings: selected }]);
+        const short = kioskToppings.inventoryShortfall([...cartWithoutPendingEdit(), { quantity: 1, toppings: selected }]);
         if (short) {
             toppingStatus.textContent = `${short.name} only has ${short.available} left.`;
             toppingStatus.classList.add('is-error');

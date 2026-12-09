@@ -123,6 +123,19 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
                 }
             }
 
+            for (const line of pending.values()) {
+                const drink = drinks.get(line.menu_item_id);
+                const category = categoryFor(drink.name, drink.category);
+                const isWater = category === 'Water';
+                const isSlush = /\bslush(?:ie)?\b/i.test(drink.name);
+                if (isWater && (line.sweetness !== '100%' || line.ice !== 'Regular Ice' || line.size !== 'Medium' || line.toppingIds.length)) {
+                    return res.status(400).json({ error: 'Water has no customization options' });
+                }
+                if (isSlush && ['Hot', 'Less Ice'].includes(line.ice)) {
+                    return res.status(400).json({ error: 'Slush drinks cannot be hot or have reduced ice' });
+                }
+            }
+
             const catalog = buildToppingCatalog(toppingResult.rows);
             const catalogById = new Map(catalog.map((topping) => [topping.menu_item_id, topping]));
             const lines = [...pending.values()].map((line) => ({

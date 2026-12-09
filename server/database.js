@@ -140,8 +140,10 @@ function initializeDatabase(pool) {
 
 function initializeMenuSchema(pool) {
     const ready = pool.query({
-        text: `ALTER TABLE menu_item ADD COLUMN IF NOT EXISTS category VARCHAR(20)
-            CHECK (category IN ('Milk Tea', 'Fruit Tea', 'Specialty', 'Toppings'));
+        text: `ALTER TABLE menu_item ADD COLUMN IF NOT EXISTS category VARCHAR(20);
+            ALTER TABLE menu_item DROP CONSTRAINT IF EXISTS menu_item_category_check;
+            ALTER TABLE menu_item ADD CONSTRAINT menu_item_category_check
+                CHECK (category IN ('Milk Tea', 'Fruit Tea', 'Specialty', 'Seasonal', 'Food', 'Water', 'Toppings'));
             ALTER TABLE menu_item ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP WITH TIME ZONE`,
         query_timeout: databaseQueryTimeout
     });

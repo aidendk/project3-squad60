@@ -1,5 +1,5 @@
 (() => {
-    const categories = ['Milk Tea', 'Fruit Tea', 'Specialty', 'Toppings'];
+    const categories = ['Milk Tea', 'Fruit Tea', 'Specialty', 'Seasonal', 'Food', 'Water', 'Toppings'];
     // Saved categories take priority. Legacy rows keep their name-based grouping.
     const toppings = new Set([
         'tapioca pearls', 'mango popping boba', 'grass jelly', 'aloe vera',
@@ -8,8 +8,11 @@
         'honey jelly', 'creama', 'strawberry popping boba'
     ]);
     function categoryFor(name, category) {
-        if (categories.includes(category)) return category;
         const normalized = name.trim().toLowerCase();
+        if (/^water$/.test(normalized)) return 'Water';
+        if (/popcorn chicken|chicken|food|snack/.test(normalized)) return 'Food';
+        if (/seasonal|limited time|special edition/.test(normalized)) return 'Seasonal';
+        if (categories.includes(category)) return category;
         if (toppings.has(normalized)) return 'Toppings';
         if (normalized.includes('milk tea') || normalized.includes('fresh milk')) return 'Milk Tea';
         if (normalized.includes('tea')) return 'Fruit Tea';
@@ -73,8 +76,11 @@
     }
 
     function kioskCategoryFor(name, category) {
-        if (categories.includes(category)) return category === 'Toppings' ? null : category;
         const normalized = name.trim().toLowerCase();
+        if (/^water$/.test(normalized)) return 'Water';
+        if (/popcorn chicken|chicken|food|snack/.test(normalized)) return 'Food';
+        if (/seasonal|limited time|special edition/.test(normalized)) return 'Seasonal';
+        if (categories.includes(category)) return category === 'Toppings' ? null : category;
         if (toppings.has(normalized)) {
             return null;
         }

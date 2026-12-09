@@ -69,6 +69,9 @@
                 <img src="/images/menu/matcha-latte.svg" alt="">
                 <span>Specialty</span>
             </button>
+            <button type="button" role="tab" id="tab-seasonal" data-category="Seasonal" aria-selected="false" aria-controls="menu-grid" tabindex="-1"><span>Seasonal</span></button>
+            <button type="button" role="tab" id="tab-food" data-category="Food" aria-selected="false" aria-controls="menu-grid" tabindex="-1"><span>Food</span></button>
+            <button type="button" role="tab" id="tab-water" data-category="Water" aria-selected="false" aria-controls="menu-grid" tabindex="-1"><span>Water</span></button>
         </div>
 
         <section class="menu-panel" aria-labelledby="menu-heading">
@@ -76,6 +79,8 @@
                 <h2 id="menu-heading">Milk Tea</h2>
                 <p id="menu-status" class="menu-status" role="status">Loading drinks...</p>
             </div>
+            <label class="menu-search-label" for="menu-search">Search menu</label>
+            <input id="menu-search" type="search" placeholder="Find a drink or food item" autocomplete="off">
             <div id="menu-grid" class="menu-grid" role="tabpanel" aria-labelledby="tab-milk"></div>
         </section>
 
@@ -231,7 +236,7 @@
                     <div id="size-options" class="option-row" data-field="size" role="group" aria-labelledby="size-label"></div>
                 </div>
             </div>
-            <p class="option-label">Toppings</p>
+            <p id="toppings-label" class="option-label">Toppings</p>
             <div id="topping-list" class="topping-list"></div>
             <p id="topping-status" class="form-status" role="status"></p>
             <div class="gate-actions">
