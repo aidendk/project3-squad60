@@ -144,7 +144,47 @@ function initializeMenuSchema(pool) {
             ALTER TABLE menu_item DROP CONSTRAINT IF EXISTS menu_item_category_check;
             ALTER TABLE menu_item ADD CONSTRAINT menu_item_category_check
                 CHECK (category IN ('Milk Tea', 'Fruit Tea', 'Specialty', 'Seasonal', 'Food', 'Water', 'Toppings'));
-            ALTER TABLE menu_item ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP WITH TIME ZONE`,
+            ALTER TABLE menu_item ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP WITH TIME ZONE;
+
+            DO $$
+            DECLARE
+                jelly_inventory_id INTEGER;
+                jelly_menu_id INTEGER;
+            BEGIN
+                SELECT inventory_item_id INTO jelly_inventory_id
+                FROM inventory_item
+                WHERE LOWER(BTRIM(name)) = 'jelly'
+                LIMIT 1;
+
+                IF jelly_inventory_id IS NULL THEN
+                    INSERT INTO inventory_item (inventory_item_id, name, current_fill_level, reorder_threshold)
+                    VALUES ((SELECT COALESCE(MAX(inventory_item_id), 0) + 1 FROM inventory_item), 'Jelly', 4000, 1000)
+                    RETURNING inventory_item_id INTO jelly_inventory_id;
+                END IF;
+
+                SELECT menu_item_id INTO jelly_menu_id
+                FROM menu_item
+                WHERE LOWER(BTRIM(name)) = 'jelly'
+                LIMIT 1;
+
+                IF jelly_menu_id IS NULL THEN
+                    INSERT INTO menu_item (menu_item_id, name, price, category)
+                    VALUES ((SELECT COALESCE(MAX(menu_item_id), 0) + 1 FROM menu_item), 'Jelly', 0.85, 'Toppings')
+                    RETURNING menu_item_id INTO jelly_menu_id;
+                ELSE
+                    UPDATE menu_item
+                    SET name = 'Jelly', price = COALESCE(price, 0.85), category = 'Toppings', deleted_at = NULL
+                    WHERE menu_item_id = jelly_menu_id;
+                END IF;
+
+                IF NOT EXISTS (
+                    SELECT 1 FROM recipe
+                    WHERE menu_item_id = jelly_menu_id AND inventory_item_id = jelly_inventory_id
+                ) THEN
+                    INSERT INTO recipe (recipe_id, menu_item_id, inventory_item_id, quantity_required)
+                    VALUES ((SELECT COALESCE(MAX(recipe_id), 0) + 1 FROM recipe), jelly_menu_id, jelly_inventory_id, 45);
+                END IF;
+            END $$;`,
         query_timeout: databaseQueryTimeout
     });
     // Readers await the same promise; log startup failures without an unhandled rejection.
