@@ -1369,6 +1369,86 @@ html.high-contrast .confirm-dialog-actions .secondary-btn {
     border-color: var(--ink);
 }
 
+.option-chip:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    text-decoration: line-through;
+}
+
+.option-note {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+
+.modal-qty-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.checkout-items {
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0.5rem 0;
+    max-height: 11rem;
+    overflow: auto;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    gap: 0.45rem;
+}
+
+.checkout-items li {
+    display: grid;
+    gap: 0.1rem;
+    font-size: 0.92rem;
+}
+
+.checkout-items li span {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.confirmation-details {
+    width: min(32rem, 100%);
+    margin: 0.75rem 0 1rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--card);
+    text-align: left;
+}
+
+.confirmation-details h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+}
+
+.confirmation-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
+}
+
+.confirmation-items li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.94rem;
+}
+
+.confirmation-totals {
+    margin: 0.75rem 0 0;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
 .topping-dialog {
     width: min(42rem, calc(100% - 2rem));
     max-height: calc(100vh - 2rem);
@@ -1466,8 +1546,20 @@ html.high-contrast .topping-option[aria-pressed="true"] {
 }
 
 html.high-contrast .topping-stock,
-html.high-contrast .cart-toppings {
+html.high-contrast .cart-toppings,
+html.high-contrast .option-note {
     color: #fff;
+}
+
+html.high-contrast .option-chip:disabled {
+    opacity: 0.45;
+    border-style: dashed;
+}
+
+html.high-contrast .confirmation-details {
+    background: #000;
+    color: #fff;
+    border-color: #fff;
 }
 
 html.large-text .topping-option,

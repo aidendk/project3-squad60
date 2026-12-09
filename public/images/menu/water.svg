@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <rect width="360" height="360" fill="#DCF1FA"/>
+  <circle cx="180" cy="196" r="124" fill="#EFF9FD"/>
+  <ellipse cx="180" cy="318" rx="78" ry="10" fill="#184C66" opacity="0.1"/>
+  <defs>
+    <clipPath id="cup">
+      <path d="M108 128 L126 286 Q130 310 154 310 H206 Q230 310 234 286 L252 128 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M108 128 L126 286 Q130 310 154 310 H206 Q230 310 234 286 L252 128 Z" fill="#FFFFFF" opacity="0.88"/>
+  <g clip-path="url(#cup)">
+    <rect x="96" y="168" width="176" height="156" fill="#8ED3F2"/>
+    <path d="M108 168 Q180 184 252 168 L252 192 Q180 208 108 192 Z" fill="#BCE8FA"/>
+    <rect x="136" y="192" width="38" height="36" rx="8" fill="#E3F6FE" opacity="0.72" transform="rotate(-10 155 210)"/>
+    <rect x="184" y="206" width="38" height="36" rx="8" fill="#E3F6FE" opacity="0.72" transform="rotate(14 203 224)"/>
+    <rect x="154" y="242" width="36" height="34" rx="8" fill="#E3F6FE" opacity="0.62" transform="rotate(6 172 259)"/>
+  </g>
+  <path d="M132 148 C128 196 130 240 138 286" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.65"/>
+  <ellipse cx="180" cy="128" rx="78" ry="12" fill="#D0ECF8"/>
+</svg>

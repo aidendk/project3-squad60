@@ -45,6 +45,36 @@
         return lines.reduce((sum, line) => sum + sizeExtraCents(line.size) * line.quantity, 0);
     }
 
+    function isFrozenDrink(name) {
+        return /\b(?:slush(?:ie)?|ice blended|smoothie)\b/i.test(String(name || ''));
+    }
+
+    function isHotOnlyDrink(name) {
+        return /\bhot\b/i.test(String(name || ''));
+    }
+
+    function validateDrinkRules({ name, category, sweetness, ice, size, toppingCount = 0 }) {
+        if (category === 'Water') {
+            if (sweetness !== DEFAULTS.sweetness || ice !== DEFAULTS.ice || size !== DEFAULTS.size || toppingCount > 0) {
+                return 'Water has no customization options';
+            }
+            return null;
+        }
+        if (category === 'Food') {
+            if (sweetness !== DEFAULTS.sweetness || ice !== DEFAULTS.ice || toppingCount > 0) {
+                return 'Food items do not take sweetness, ice, or drink toppings';
+            }
+            return null;
+        }
+        if (isFrozenDrink(name) && ['Hot', 'Less Ice'].includes(ice)) {
+            return 'Slush drinks cannot be hot or have reduced ice';
+        }
+        if (isHotOnlyDrink(name) && ice !== 'Hot') {
+            return 'Hot drinks cannot include ice';
+        }
+        return null;
+    }
+
     const helpers = {
         SWEETNESS,
         ICE,
@@ -55,7 +85,10 @@
         sizeLabel,
         parseDrinkOptions,
         customizationNotes,
-        sizeChargeCents
+        sizeChargeCents,
+        isFrozenDrink,
+        isHotOnlyDrink,
+        validateDrinkRules
     };
     if (isNode) module.exports = helpers;
     else globalThis.drinkOptions = helpers;

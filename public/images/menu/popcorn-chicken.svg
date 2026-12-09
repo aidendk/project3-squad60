@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <rect width="360" height="360" fill="#FBE8D3"/>
+  <circle cx="180" cy="186" r="126" fill="#FFF7EC"/>
+  <ellipse cx="180" cy="312" rx="86" ry="11" fill="#5A3316" opacity="0.12"/>
+  <g>
+    <circle cx="136" cy="168" r="28" fill="#D47E2A"/><circle cx="132" cy="164" r="18" fill="#E99B42"/>
+    <circle cx="184" cy="152" r="30" fill="#C97122"/><circle cx="180" cy="148" r="20" fill="#E6923B"/>
+    <circle cx="222" cy="172" r="26" fill="#D47E2A"/><circle cx="218" cy="168" r="17" fill="#EDAA55"/>
+    <circle cx="160" cy="182" r="27" fill="#BF6A1F"/><circle cx="156" cy="178" r="17" fill="#DF8C35"/>
+    <circle cx="200" cy="184" r="25" fill="#D9842E"/><circle cx="196" cy="180" r="16" fill="#F0B15E"/>
+    <circle cx="128" cy="152" r="3" fill="#7D3B10" opacity="0.4"/>
+    <circle cx="188" cy="138" r="3" fill="#7D3B10" opacity="0.4"/>
+    <circle cx="214" cy="164" r="3" fill="#7D3B10" opacity="0.4"/>
+  </g>
+  <path d="M98 188 L122 292 Q126 306 144 306 H216 Q234 306 238 292 L262 188 Z" fill="#C84732"/>
+  <path d="M106 206 H254 L248 232 H112 Z" fill="#FFF6EC"/>
+  <path d="M118 258 H242 L238 278 H122 Z" fill="#FFF6EC" opacity="0.9"/>
+</svg>

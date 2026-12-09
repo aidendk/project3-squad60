@@ -582,7 +582,7 @@
 
             const grid = document.getElementById('itemGrid');
             const { kioskCategoryFor } = globalThis.menuCategories;
-            const categoryOrder = ['Milk Tea', 'Fruit Tea', 'Specialty'];
+            const categoryOrder = ['Milk Tea', 'Fruit Tea', 'Specialty', 'Seasonal', 'Food', 'Water'];
             const grouped = new Map();
 
             menu.forEach((item, idx) => {

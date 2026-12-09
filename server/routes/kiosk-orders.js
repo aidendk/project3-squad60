@@ -6,7 +6,7 @@ const { listPromotions } = require('../services/promotions');
 const { applyPromotions } = require('../../public/js/shared/promotions');
 const { categoryFor } = require('../../public/js/shared/menu');
 const { buildToppingCatalog, toppingChargeCents, inventoryDemand } = require('../../public/js/shared/toppings');
-const { parseDrinkOptions, customizationNotes, sizeChargeCents, sizeExtraCents } = require('../../public/js/shared/drink-options');
+const { parseDrinkOptions, customizationNotes, sizeChargeCents, sizeExtraCents, validateDrinkRules } = require('../../public/js/shared/drink-options');
 
 const toppingSql = `SELECT m.menu_item_id, m.name AS topping_name, m.price, m.category,
         i.inventory_item_id, i.name AS ingredient_name, i.current_fill_level, r.quantity_required
@@ -126,13 +126,16 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
             for (const line of pending.values()) {
                 const drink = drinks.get(line.menu_item_id);
                 const category = categoryFor(drink.name, drink.category);
-                const isWater = category === 'Water';
-                const isSlush = /\bslush(?:ie)?\b/i.test(drink.name);
-                if (isWater && (line.sweetness !== '100%' || line.ice !== 'Regular Ice' || line.size !== 'Medium' || line.toppingIds.length)) {
-                    return res.status(400).json({ error: 'Water has no customization options' });
-                }
-                if (isSlush && ['Hot', 'Less Ice'].includes(line.ice)) {
-                    return res.status(400).json({ error: 'Slush drinks cannot be hot or have reduced ice' });
+                const ruleError = validateDrinkRules({
+                    name: drink.name,
+                    category,
+                    sweetness: line.sweetness,
+                    ice: line.ice,
+                    size: line.size,
+                    toppingCount: line.toppingIds.length
+                });
+                if (ruleError) {
+                    return res.status(400).json({ error: ruleError });
                 }
             }
 
@@ -197,11 +200,20 @@ function createKioskOrdersRouter({ pool, menuSchemaReady = Promise.resolve(), pr
             }
 
             const savedOrder = await insertKioskOrder(pool, {
-                items: lines.map((line) => ({
-                    menu_item_id: line.menu_item_id,
-                    quantity: line.quantity,
-                    customizations: [...customizationNotes(line), ...line.toppings.map((topping) => topping.name)]
-                })),
+                items: lines.map((line) => {
+                    const drink = drinks.get(line.menu_item_id);
+                    const category = categoryFor(drink.name, drink.category);
+                    const customizations = category === 'Water'
+                        ? []
+                        : category === 'Food'
+                            ? ['Food item']
+                            : [...customizationNotes(line), ...line.toppings.map((topping) => topping.name)];
+                    return {
+                        menu_item_id: line.menu_item_id,
+                        quantity: line.quantity,
+                        customizations
+                    };
+                }),
                 toppingNeeds: inventoryDemand(lines),
                 totalPrice: expectedTotal,
                 tax,

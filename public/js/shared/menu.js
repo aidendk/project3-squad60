@@ -9,11 +9,11 @@
     ]);
     function categoryFor(name, category) {
         const normalized = name.trim().toLowerCase();
+        if (category === 'Toppings' || toppings.has(normalized)) return 'Toppings';
+        if (categories.includes(category)) return category;
         if (/^water$/.test(normalized)) return 'Water';
         if (/popcorn chicken|chicken|food|snack/.test(normalized)) return 'Food';
         if (/seasonal|limited time|special edition/.test(normalized)) return 'Seasonal';
-        if (categories.includes(category)) return category;
-        if (toppings.has(normalized)) return 'Toppings';
         if (normalized.includes('milk tea') || normalized.includes('fresh milk')) return 'Milk Tea';
         if (normalized.includes('tea')) return 'Fruit Tea';
         return 'Specialty';
@@ -43,9 +43,16 @@
         'honey green tea': 'honey-green-tea.svg',
         'blackberry tea': 'blackberry-tea.svg',
         'matcha latte': 'matcha-latte.svg',
-        'brown sugar fresh milk': 'brown-sugar-fresh-milk.svg'
+        'brown sugar fresh milk': 'brown-sugar-fresh-milk.svg',
+        'bamboo charcoal milk tea': 'bamboo-charcoal-milk-tea.svg',
+        'pumpkin spice milk tea': 'pumpkin-spice-milk-tea.svg',
+        'popcorn chicken': 'popcorn-chicken.svg',
+        'water': 'water.svg'
     };
     const FLAVOR_IMAGE_RULES = [
+        [['popcorn chicken', 'chicken'], 'popcorn-chicken.svg'],
+        [['charcoal'], 'bamboo-charcoal-milk-tea.svg'],
+        [['pumpkin', 'spiced'], 'pumpkin-spice-milk-tea.svg'],
         [['taro', 'ube'], 'taro-milk-tea.svg'],
         [['matcha'], 'matcha-latte.svg'],
         [['chocolate', 'oreo', 'cookie'], 'chocolate-milk-tea.svg'],
@@ -76,21 +83,8 @@
     }
 
     function kioskCategoryFor(name, category) {
-        const normalized = name.trim().toLowerCase();
-        if (/^water$/.test(normalized)) return 'Water';
-        if (/popcorn chicken|chicken|food|snack/.test(normalized)) return 'Food';
-        if (/seasonal|limited time|special edition/.test(normalized)) return 'Seasonal';
-        if (categories.includes(category)) return category === 'Toppings' ? null : category;
-        if (toppings.has(normalized)) {
-            return null;
-        }
-        if (normalized.includes('milk tea')) {
-            return 'Milk Tea';
-        }
-        if (normalized.includes('tea')) {
-            return 'Fruit Tea';
-        }
-        return 'Specialty';
+        const resolved = categoryFor(name, category);
+        return resolved === 'Toppings' ? null : resolved;
     }
 
     const helpers = { categories, categoryFor, kioskCategoryFor, matchesMenuItem, imageFor };
