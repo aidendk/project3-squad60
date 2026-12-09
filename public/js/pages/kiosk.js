@@ -889,7 +889,7 @@
     function renderDrinkOptions() {
         const frozen = isFrozenDrink(pendingDrink?.name);
         const hotOnly = isHotOnlyDrink(pendingDrink?.name);
-        if (frozen && ['Hot', 'Less Ice'].includes(pendingOptions.ice)) {
+        if (frozen && pendingOptions.ice !== 'Regular Ice') {
             pendingOptions = parseDrinkOptions({ ...pendingOptions, ice: 'Regular Ice' });
         }
         if (hotOnly && pendingOptions.ice !== 'Hot') {
@@ -913,7 +913,7 @@
             (temp) => {
                 const nextIce = temp === 'Hot'
                     ? 'Hot'
-                    : (frozen && lastColdIce === 'Less Ice' ? 'Regular Ice' : lastColdIce);
+                    : (frozen ? 'Regular Ice' : lastColdIce);
                 const next = parseDrinkOptions({ ...pendingOptions, ice: nextIce });
                 if (!next) return;
                 pendingOptions = next;
@@ -929,7 +929,7 @@
             coldIceChoices.map((value) => ({
                 value,
                 label: value,
-                disabled: isHot || (frozen && value === 'Less Ice')
+                disabled: isHot || (frozen && value !== 'Regular Ice')
             })),
             isHot ? '' : pendingOptions.ice
         );
@@ -938,7 +938,7 @@
             iceRuleNote.textContent = 'Hot drinks are served without ice.';
             iceRuleNote.hidden = false;
         } else if (frozen) {
-            iceRuleNote.textContent = 'Slush and ice-blended drinks cannot be made Hot or Less Ice.';
+            iceRuleNote.textContent = 'Slush and ice-blended drinks require Regular Ice (Hot, Less Ice, and No Ice are unavailable).';
             iceRuleNote.hidden = false;
         } else {
             iceRuleNote.textContent = '';

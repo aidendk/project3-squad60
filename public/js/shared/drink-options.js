@@ -66,8 +66,8 @@
             }
             return null;
         }
-        if (isFrozenDrink(name) && ['Hot', 'Less Ice'].includes(ice)) {
-            return 'Slush drinks cannot be hot or have reduced ice';
+        if (isFrozenDrink(name) && ice !== DEFAULTS.ice) {
+            return 'Slush drinks require Regular Ice and cannot be Hot, Less Ice, or No Ice';
         }
         if (isHotOnlyDrink(name) && ice !== 'Hot') {
             return 'Hot drinks cannot include ice';

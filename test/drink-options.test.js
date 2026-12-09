@@ -30,6 +30,7 @@ test('enforces slush, water, food, and hot drink rules', () => {
     assert.equal(isFrozenDrink('Classic Milk Tea'), false);
 
     assert.ok(validateDrinkRules({ name: 'Mango Slushie', category: 'Specialty', sweetness: '75%', ice: 'Hot', size: 'Medium', toppingCount: 0 }));
+    assert.ok(validateDrinkRules({ name: 'Mango Slushie', category: 'Specialty', sweetness: '75%', ice: 'No Ice', size: 'Medium', toppingCount: 0 }));
     assert.ok(validateDrinkRules({ name: 'Taro Ice Blended with Pearl', category: 'Specialty', sweetness: '75%', ice: 'Less Ice', size: 'Medium', toppingCount: 0 }));
     assert.equal(validateDrinkRules({ name: 'Mango Slushie', category: 'Specialty', sweetness: '75%', ice: 'Regular Ice', size: 'Medium', toppingCount: 1 }), null);
 
